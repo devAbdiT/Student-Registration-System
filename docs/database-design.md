@@ -126,3 +126,89 @@ erDiagram
         boolean isActive
     }
 ```
+
+---
+
+## Phase 2.2: Courses, Registration & Grades
+
+### Key Integrity Rules
+
+1. **Course vs. CourseOffering**:
+   - A **`Course`** is the permanent catalog definition (e.g., `CS101 — Introduction to Computing`, `3 credits`, prerequisites).
+   - A **`CourseOffering`** is a scheduled instance of that course in a specific `Semester` and `section` (e.g., `CS101`, `Semester 1 (2026/2027)`, `Section A`, `capacity = 50`).
+   - Students register for a `CourseOffering`, never directly for a `Course`.
+2. **No Duplicate Registrations or Grades**:
+   - `Registration` has `@@unique([studentId, offeringId])`.
+   - `Grade` has `registrationId @unique` (one grade per registration).
+   - `CourseOffering` has `@@unique([courseId, semesterId, section])`.
+3. **No Cascade Deletes on Academic Records**:
+   - All foreign keys on `Course`, `CoursePrerequisite`, `CourseOffering`, `ScheduleSlot`, `InstructorAssignment`, `Registration`, `WaitlistEntry`, `GradeSheet`, `Grade`, `GradeChange`, `GradingScale`, and `GradeBand` use `ON DELETE RESTRICT`. A course with offerings, registrations, or grades cannot be deleted.
+
+### Entity-Relationship Diagram (Courses, Registration & Grades)
+
+```mermaid
+erDiagram
+    Department ||--o{ Course : "owns"
+    Course ||--o{ CoursePrerequisite : "requires"
+    Course ||--o{ CoursePrerequisite : "prerequisite_for"
+    Course ||--o{ CourseOffering : "offered_as"
+    Semester ||--o{ CourseOffering : "schedules"
+    Semester ||--o{ Registration : "tracks"
+
+    CourseOffering ||--o{ ScheduleSlot : "meets_at"
+    CourseOffering ||--o{ InstructorAssignment : "taught_by"
+    InstructorProfile ||--o{ InstructorAssignment : "teaches"
+
+    CourseOffering ||--o{ Registration : "enrolls"
+    StudentProfile ||--o{ Registration : "registers"
+    CourseOffering ||--o{ WaitlistEntry : "queues"
+    StudentProfile ||--o{ WaitlistEntry : "waitlisted"
+
+    CourseOffering ||--o| GradeSheet : "has"
+    InstructorProfile ||--o{ GradeSheet : "submits"
+    GradeSheet ||--o{ Grade : "contains"
+    Registration ||--o| Grade : "receives"
+    Grade ||--o{ GradeChange : "audited_by"
+
+    GradingScale ||--o{ GradeBand : "defines"
+
+    Course {
+        string id PK
+        string code UK
+        string title
+        int credits
+        string departmentId FK
+    }
+
+    CourseOffering {
+        string id PK
+        string courseId FK
+        string semesterId FK
+        string section
+        int capacity
+        int enrolledCount
+    }
+
+    Registration {
+        string id PK
+        string studentId FK
+        string offeringId FK
+        string semesterId FK
+        RegistrationStatus status
+    }
+
+    GradeSheet {
+        string id PK
+        string offeringId FK
+        GradeSheetStatus status
+    }
+
+    Grade {
+        string id PK
+        string registrationId FK
+        string gradeSheetId FK
+        float numericScore
+        string letterGrade
+        boolean isPublished
+    }
+```
