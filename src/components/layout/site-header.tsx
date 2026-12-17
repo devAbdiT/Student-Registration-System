@@ -11,12 +11,24 @@ export function SiteHeader() {
           <span>JIT Student Registration System</span>
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-2 sm:gap-4">
+        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
           <Link
             href="/"
             className="rounded-md px-3 py-1.5 text-sm font-medium text-primary-foreground/90 transition-colors hover:bg-white/10 hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Home
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-md px-3 py-1.5 text-sm font-medium text-primary-foreground/90 transition-colors hover:bg-white/10 hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-md bg-white/15 px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Register
           </Link>
         </nav>
       </div>
