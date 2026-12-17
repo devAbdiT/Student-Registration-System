@@ -84,8 +84,14 @@ npm run db:generate
 # Verify PostgreSQL connectivity
 npm run db:check
 
-# Apply database migrations (once models are added in Phase 2)
+# Apply database migrations
 npm run db:migrate
+
+# Seed fictional development data (safe to run multiple times; blocked in production)
+npm run db:seed
+
+# Or reset, migrate, and seed in one command (development only)
+npm run db:reset
 
 # Run code quality checks
 npm run lint
