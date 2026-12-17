@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,228 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum UserRole {
+  STUDENT
+  INSTRUCTOR
+  REGISTRAR
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  DEACTIVATED
+}
+
+enum SemesterTerm {
+  SEMESTER_1
+  SEMESTER_2
+  SUMMER
+}
+
+// ============================================================================
+// Accounts & Better Auth
+// ============================================================================
+
+model User {
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  emailVerified   Boolean    @default(false)
+  image           String?
+  institutionalId String?    @unique
+  role            UserRole   @default(STUDENT)
+  status          UserStatus @default(PENDING)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  studentProfile    StudentProfile?
+  instructorProfile InstructorProfile?
+  staffProfile      StaffProfile?
+
+  @@index([role])
+  @@index([status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+// ============================================================================
+// Organization
+// ============================================================================
+
+model Department {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  students                  StudentProfile[]
+  instructors               InstructorProfile[]
+  staff                     StaffProfile[]
+  advisorAssignments        AdvisorAssignment[]
+  departmentHeadAssignments DepartmentHeadAssignment[]
+}
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  label     String   @unique
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  semesters Semester[]
+}
+
+model Semester {
+  id             String       @id @default(cuid())
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  term           SemesterTerm
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  // Enforced at DB level via partial unique index:
+  // CREATE UNIQUE INDEX "Semester_single_active_idx" ON "Semester" ("isActive") WHERE "isActive" = true;
+  isActive       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([academicYearId, term])
+  @@index([academicYearId])
+  @@index([isActive])
+}
+
+// ============================================================================
+// Profiles & Assignments
+// ============================================================================
+
+model StudentProfile {
+  id            String     @id @default(cuid())
+  userId        String     @unique
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  admissionYear Int
+  yearLevel     Int        @default(1)
+  programType   String     @default("REGULAR")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  advisorAssignments AdvisorAssignment[]
+
+  @@index([departmentId])
+  @@index([yearLevel])
+}
+
+model InstructorProfile {
+  id             String     @id @default(cuid())
+  userId         String     @unique
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  academicRank   String?
+  officeLocation String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  advisorAssignments        AdvisorAssignment[]
+  departmentHeadAssignments DepartmentHeadAssignment[]
+
+  @@index([departmentId])
+}
+
+model StaffProfile {
+  id           String      @id @default(cuid())
+  userId       String      @unique
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  jobTitle     String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([departmentId])
+}
+
+model AdvisorAssignment {
+  id           String            @id @default(cuid())
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  departmentId String
+  department   Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignedAt   DateTime          @default(now())
+  isActive     Boolean           @default(true)
+
+  @@unique([studentId, instructorId])
+  @@index([instructorId])
+  @@index([departmentId])
+  @@index([isActive])
+}
+
+model DepartmentHeadAssignment {
+  id           String            @id @default(cuid())
+  departmentId String
+  department   Department        @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  assignedAt   DateTime          @default(now())
+  endedAt      DateTime?
+  isActive     Boolean           @default(true)
+
+  @@index([departmentId, isActive])
+  @@index([instructorId])
 }
