@@ -212,3 +212,40 @@ erDiagram
         boolean isPublished
     }
 ```
+
+---
+
+## Phase 2.3: Add/Drop, Holds, Communication & System
+
+### Key Integrity Rules
+
+1. **Two-Stage Add/Drop Approvals**: `Approval` has `@@unique([addDropRequestId, stage])` so each `AddDropRequest` can have at most one `ADVISOR` decision and one `DEPARTMENT_HEAD` decision.
+2. **One Policy per Semester**: `RegistrationPolicy.semesterId` is `@unique`.
+3. **Immutable Audit Trail**: `ActivityLog` records are append-only (no `updatedAt` column) and use `ON DELETE RESTRICT` on `actorId`.
+4. **Non-Production Seed**: `prisma/seed.ts` refuses to run when `NODE_ENV === "production"` and uses deterministic `upsert` operations so running `npm run db:seed` multiple times creates zero duplicates.
+
+### Entity-Relationship Diagram (Add/Drop, Communication & System)
+
+```mermaid
+erDiagram
+    StudentProfile ||--o{ AddDropRequest : "submits"
+    Semester ||--o{ AddDropRequest : "scopes"
+    CourseOffering ||--o{ AddDropRequest : "targets"
+    AddDropRequest ||--o{ Approval : "reviewed_by"
+    User ||--o{ Approval : "decides"
+
+    StudentProfile ||--o{ AcademicHold : "restricted_by"
+    User ||--o{ AcademicHold : "places_or_lifts"
+
+    Semester ||--o| RegistrationPolicy : "governed_by"
+    Semester ||--o{ CalendarEvent : "schedules"
+    User ||--o{ CalendarEvent : "creates"
+
+    User ||--o{ Announcement : "authors"
+    User ||--o{ Feedback : "submits"
+    Feedback ||--o{ FeedbackResponse : "receives"
+    User ||--o{ FeedbackResponse : "writes"
+
+    User ||--o{ Notification : "receives"
+    User ||--o{ ActivityLog : "performs"
+```
