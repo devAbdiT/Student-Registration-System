@@ -4,12 +4,18 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
+import { isEmailServiceConfigured } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { getRoleDashboardPath } from "@/lib/session";
 import {
+  forgotPasswordSchema,
   loginSchema,
+  resetPasswordSchema,
   signUpSchema,
+  type ForgotPasswordInput,
   type LoginInput,
+  type ResetPasswordInput,
   type SignUpInput,
 } from "@/lib/validations/auth";
 
@@ -17,7 +23,26 @@ export type AuthActionResult =
   | { ok: true; redirectTo?: string; pendingApproval?: boolean; message?: string }
   | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
 
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const LOGIN_LIMIT = 5;
+const SIGNUP_LIMIT = 5;
+const RESET_LIMIT = 5;
+
 export async function signUpAction(input: SignUpInput): Promise<AuthActionResult> {
+  const reqHeaders = await headers();
+  const ip = getClientIpFromHeaders(reqHeaders);
+  const limit = checkRateLimit({
+    key: `signup:${ip}`,
+    limit: SIGNUP_LIMIT,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: `Too many sign-up attempts. Please wait ${limit.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -36,7 +61,7 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
   if (existingEmail) {
     return {
       ok: false,
-      error: "An account with this email already exists.",
+      error: "Unable to create account with the provided details.",
     };
   }
 
@@ -52,7 +77,6 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
   }
 
   try {
-    const reqHeaders = await headers();
     await auth.api.signUpEmail({
       body: {
         name,
@@ -65,6 +89,15 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
     });
 
     if (role === "STUDENT") {
+      if (isEmailServiceConfigured()) {
+        return {
+          ok: true,
+          pendingApproval: true,
+          message:
+            "Account created. Please verify your email address using the link we sent before signing in.",
+        };
+      }
+
       await auth.api.signInEmail({
         body: { email, password },
         headers: reqHeaders,
@@ -98,6 +131,20 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
 }
 
 export async function loginAction(input: LoginInput): Promise<AuthActionResult> {
+  const reqHeaders = await headers();
+  const ip = getClientIpFromHeaders(reqHeaders);
+  const limit = checkRateLimit({
+    key: `login:${ip}`,
+    limit: LOGIN_LIMIT,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: `Too many login attempts. Please wait ${limit.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -111,7 +158,6 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
   const password = parsed.data.password;
 
   try {
-    const reqHeaders = await headers();
     const result = await auth.api.signInEmail({
       body: { email, password },
       headers: reqHeaders,
@@ -141,10 +187,112 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
       };
     }
 
-    // Always return a general message for wrong email or password
     return {
       ok: false,
       error: "Invalid email or password.",
+    };
+  }
+}
+
+export async function forgotPasswordAction(
+  input: ForgotPasswordInput
+): Promise<AuthActionResult> {
+  const reqHeaders = await headers();
+  const ip = getClientIpFromHeaders(reqHeaders);
+  const limit = checkRateLimit({
+    key: `forgot:${ip}`,
+    limit: RESET_LIMIT,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: `Too many password reset requests. Please wait ${limit.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Enter a valid email address.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+  try {
+    await auth.api.requestPasswordReset({
+      body: {
+        email: parsed.data.email,
+        redirectTo: `${baseUrl}/reset-password`,
+      },
+      headers: reqHeaders,
+    });
+  } catch {
+    // Intentionally swallow errors so we never reveal whether an email exists
+  }
+
+  return {
+    ok: true,
+    message:
+      "If an account exists for that email, a password reset link has been sent.",
+  };
+}
+
+export async function resetPasswordAction(
+  input: ResetPasswordInput
+): Promise<AuthActionResult> {
+  const reqHeaders = await headers();
+  const ip = getClientIpFromHeaders(reqHeaders);
+  const limit = checkRateLimit({
+    key: `reset:${ip}`,
+    limit: RESET_LIMIT,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: `Too many reset attempts. Please wait ${limit.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
+  const parsed = resetPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Please fix the highlighted form errors.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await auth.api.resetPassword({
+      body: {
+        token: parsed.data.token,
+        newPassword: parsed.data.newPassword,
+      },
+      headers: reqHeaders,
+    });
+
+    return {
+      ok: true,
+      message: "Your password has been reset. You can now sign in.",
+      redirectTo: "/login",
+    };
+  } catch (error) {
+    if (error instanceof APIError) {
+      return {
+        ok: false,
+        error:
+          "This password reset link is invalid, expired, or has already been used.",
+      };
+    }
+
+    return {
+      ok: false,
+      error: "Unable to reset password. Please request a new reset link.",
     };
   }
 }
