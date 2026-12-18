@@ -1,0 +1,756 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  STUDENT
+  INSTRUCTOR
+  REGISTRAR
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  DEACTIVATED
+}
+
+enum SemesterTerm {
+  SEMESTER_1
+  SEMESTER_2
+  SUMMER
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum RegistrationStatus {
+  PENDING
+  REGISTERED
+  REJECTED
+  WAITLISTED
+  DROPPED
+}
+
+enum WaitlistStatus {
+  WAITING
+  PROMOTED
+  EXPIRED
+  CANCELLED
+}
+
+enum GradeSheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+  RETURNED
+}
+
+enum GradeChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AddDropType {
+  ADD
+  DROP
+}
+
+enum AddDropStatus {
+  PENDING_ADVISOR
+  PENDING_HEAD
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ApprovalStage {
+  ADVISOR
+  DEPARTMENT_HEAD
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REJECTED
+}
+
+enum HoldType {
+  FINANCIAL
+  ACADEMIC
+  DISCIPLINARY
+  ADMINISTRATIVE
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+}
+
+enum CalendarEventType {
+  REGISTRATION
+  ADD_DROP
+  CLASSES_START
+  EXAM
+  HOLIDAY
+  OTHER
+}
+
+// ============================================================================
+// Accounts & Better Auth
+// ============================================================================
+
+model User {
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  emailVerified   Boolean    @default(false)
+  image           String?
+  institutionalId String?    @unique
+  role            UserRole   @default(STUDENT)
+  status          UserStatus @default(PENDING)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  sessions              Session[]
+  accounts              Account[]
+  studentProfile        StudentProfile?
+  instructorProfile     InstructorProfile?
+  staffProfile          StaffProfile?
+  approvedGradeSheets   GradeSheet[]       @relation("GradeSheetApprover")
+  requestedGradeChanges GradeChange[]      @relation("GradeChangeRequester")
+  approvedGradeChanges  GradeChange[]      @relation("GradeChangeApprover")
+  approvals             Approval[]
+  placedHolds           AcademicHold[]     @relation("HoldPlacedBy")
+  liftedHolds           AcademicHold[]     @relation("HoldLiftedBy")
+  announcements         Announcement[]
+  feedbacks             Feedback[]
+  feedbackResponses     FeedbackResponse[]
+  calendarEvents        CalendarEvent[]
+  notifications         Notification[]
+  activityLogs          ActivityLog[]
+
+  @@index([role])
+  @@index([status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+// ============================================================================
+// Organization
+// ============================================================================
+
+model Department {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  students                  StudentProfile[]
+  instructors               InstructorProfile[]
+  staff                     StaffProfile[]
+  courses                   Course[]
+  advisorAssignments        AdvisorAssignment[]
+  departmentHeadAssignments DepartmentHeadAssignment[]
+}
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  label     String   @unique
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  semesters Semester[]
+}
+
+model Semester {
+  id             String       @id @default(cuid())
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  term           SemesterTerm
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  // Enforced at DB level via partial unique index:
+  // CREATE UNIQUE INDEX "Semester_single_active_idx" ON "Semester" ("isActive") WHERE "isActive" = true;
+  isActive       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  courseOfferings    CourseOffering[]
+  registrations      Registration[]
+  addDropRequests    AddDropRequest[]
+  registrationPolicy RegistrationPolicy?
+  calendarEvents     CalendarEvent[]
+
+  @@unique([academicYearId, term])
+  @@index([academicYearId])
+  @@index([isActive])
+}
+
+// ============================================================================
+// Profiles & Assignments
+// ============================================================================
+
+model StudentProfile {
+  id            String     @id @default(cuid())
+  userId        String     @unique
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  admissionYear Int
+  yearLevel     Int        @default(1)
+  programType   String     @default("REGULAR")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  advisorAssignments AdvisorAssignment[]
+  registrations      Registration[]
+  waitlistEntries    WaitlistEntry[]
+  addDropRequests    AddDropRequest[]
+  academicHolds      AcademicHold[]
+
+  @@index([departmentId])
+  @@index([yearLevel])
+}
+
+model InstructorProfile {
+  id             String     @id @default(cuid())
+  userId         String     @unique
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  academicRank   String?
+  officeLocation String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  advisorAssignments        AdvisorAssignment[]
+  departmentHeadAssignments DepartmentHeadAssignment[]
+  instructorAssignments     InstructorAssignment[]
+  submittedGradeSheets      GradeSheet[]               @relation("GradeSheetSubmitter")
+
+  @@index([departmentId])
+}
+
+model StaffProfile {
+  id           String      @id @default(cuid())
+  userId       String      @unique
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  jobTitle     String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([departmentId])
+}
+
+model AdvisorAssignment {
+  id           String            @id @default(cuid())
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  departmentId String
+  department   Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignedAt   DateTime          @default(now())
+  isActive     Boolean           @default(true)
+
+  @@unique([studentId, instructorId])
+  @@index([instructorId])
+  @@index([departmentId])
+  @@index([isActive])
+}
+
+model DepartmentHeadAssignment {
+  id           String            @id @default(cuid())
+  departmentId String
+  department   Department        @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  assignedAt   DateTime          @default(now())
+  endedAt      DateTime?
+  isActive     Boolean           @default(true)
+
+  @@index([departmentId, isActive])
+  @@index([instructorId])
+}
+
+// ============================================================================
+// Courses, Offerings & Schedules
+// ============================================================================
+
+model Course {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  title        String
+  credits      Int
+  lectureHours Int        @default(3)
+  labHours     Int        @default(0)
+  description  String?
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  prerequisites  CoursePrerequisite[] @relation("CoursePrerequisites")
+  prerequisiteOf CoursePrerequisite[] @relation("PrerequisiteForCourses")
+  offerings      CourseOffering[]
+
+  @@index([departmentId])
+  @@index([isActive])
+}
+
+model CoursePrerequisite {
+  id             String   @id @default(cuid())
+  courseId       String
+  course         Course   @relation("CoursePrerequisites", fields: [courseId], references: [id], onDelete: Restrict)
+  prerequisiteId String
+  prerequisite   Course   @relation("PrerequisiteForCourses", fields: [prerequisiteId], references: [id], onDelete: Restrict)
+  createdAt      DateTime @default(now())
+
+  @@unique([courseId, prerequisiteId])
+  @@index([prerequisiteId])
+}
+
+model CourseOffering {
+  id            String   @id @default(cuid())
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterId    String
+  semester      Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  section       String
+  capacity      Int
+  enrolledCount Int      @default(0)
+  isOpen        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  scheduleSlots         ScheduleSlot[]
+  instructorAssignments InstructorAssignment[]
+  registrations         Registration[]
+  waitlistEntries       WaitlistEntry[]
+  gradeSheet            GradeSheet?
+  addDropRequests       AddDropRequest[]
+
+  @@unique([courseId, semesterId, section])
+  @@index([semesterId])
+  @@index([isOpen])
+}
+
+model ScheduleSlot {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  dayOfWeek  DayOfWeek
+  startTime  String
+  endTime    String
+  room       String
+  slotType   String         @default("LECTURE")
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([offeringId])
+  @@index([dayOfWeek])
+}
+
+model InstructorAssignment {
+  id           String            @id @default(cuid())
+  offeringId   String
+  offering     CourseOffering    @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+  isPrimary    Boolean           @default(true)
+  assignedAt   DateTime          @default(now())
+
+  @@unique([offeringId, instructorId])
+  @@index([instructorId])
+}
+
+// ============================================================================
+// Registration & Waitlist
+// ============================================================================
+
+model Registration {
+  id              String             @id @default(cuid())
+  studentId       String
+  student         StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  offeringId      String
+  offering        CourseOffering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  semesterId      String
+  semester        Semester           @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  status          RegistrationStatus @default(PENDING)
+  registeredAt    DateTime?
+  droppedAt       DateTime?
+  rejectionReason String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  grade Grade?
+
+  @@unique([studentId, offeringId])
+  @@index([offeringId])
+  @@index([semesterId])
+  @@index([status])
+}
+
+model WaitlistEntry {
+  id         String         @id @default(cuid())
+  studentId  String
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  position   Int
+  status     WaitlistStatus @default(WAITING)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([studentId, offeringId])
+  @@unique([offeringId, position])
+  @@index([offeringId, status])
+}
+
+// ============================================================================
+// Grades & Grading Scale
+// ============================================================================
+
+model GradingScale {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bands GradeBand[]
+}
+
+model GradeBand {
+  id             String       @id @default(cuid())
+  gradingScaleId String
+  gradingScale   GradingScale @relation(fields: [gradingScaleId], references: [id], onDelete: Restrict)
+  letter         String
+  minScore       Float
+  maxScore       Float
+  gradePoints    Float
+  isPassing      Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([gradingScaleId, letter])
+  @@index([gradingScaleId])
+}
+
+model GradeSheet {
+  id            String             @id @default(cuid())
+  offeringId    String             @unique
+  offering      CourseOffering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  submittedById String?
+  submittedBy   InstructorProfile? @relation("GradeSheetSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  approvedById  String?
+  approvedBy    User?              @relation("GradeSheetApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  status        GradeSheetStatus   @default(DRAFT)
+  submittedAt   DateTime?
+  approvedAt    DateTime?
+  publishedAt   DateTime?
+  returnedAt    DateTime?
+  returnReason  String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  grades Grade[]
+
+  @@index([status])
+  @@index([submittedById])
+}
+
+model Grade {
+  id             String       @id @default(cuid())
+  registrationId String       @unique
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  gradeSheetId   String
+  gradeSheet     GradeSheet   @relation(fields: [gradeSheetId], references: [id], onDelete: Restrict)
+  numericScore   Float?
+  letterGrade    String?
+  gradePoints    Float?
+  remarks        String?
+  isPublished    Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  gradeChanges GradeChange[]
+
+  @@index([gradeSheetId])
+  @@index([isPublished])
+}
+
+model GradeChange {
+  id             String            @id @default(cuid())
+  gradeId        String
+  grade          Grade             @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  requestedById  String
+  requestedBy    User              @relation("GradeChangeRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvedById   String?
+  approvedBy     User?             @relation("GradeChangeApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  previousLetter String?
+  newLetter      String
+  previousScore  Float?
+  newScore       Float?
+  reason         String
+  status         GradeChangeStatus @default(PENDING)
+  reviewedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([gradeId])
+  @@index([status])
+  @@index([requestedById])
+}
+
+// ============================================================================
+// Add/Drop, Holds & Policy
+// ============================================================================
+
+model AddDropRequest {
+  id          String         @id @default(cuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  semesterId  String
+  semester    Semester       @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  offeringId  String
+  offering    CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  type        AddDropType
+  status      AddDropStatus  @default(PENDING_ADVISOR)
+  reason      String
+  submittedAt DateTime       @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  approvals Approval[]
+
+  @@index([studentId, semesterId])
+  @@index([status])
+  @@index([offeringId])
+}
+
+model Approval {
+  id               String           @id @default(cuid())
+  addDropRequestId String
+  addDropRequest   AddDropRequest   @relation(fields: [addDropRequestId], references: [id], onDelete: Restrict)
+  approverId       String
+  approver         User             @relation(fields: [approverId], references: [id], onDelete: Restrict)
+  stage            ApprovalStage
+  decision         ApprovalDecision
+  comment          String?
+  decidedAt        DateTime         @default(now())
+
+  @@unique([addDropRequestId, stage])
+  @@index([approverId])
+}
+
+model AcademicHold {
+  id         String         @id @default(cuid())
+  studentId  String
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  placedById String
+  placedBy   User           @relation("HoldPlacedBy", fields: [placedById], references: [id], onDelete: Restrict)
+  liftedById String?
+  liftedBy   User?          @relation("HoldLiftedBy", fields: [liftedById], references: [id], onDelete: Restrict)
+  type       HoldType
+  reason     String
+  isActive   Boolean        @default(true)
+  placedAt   DateTime       @default(now())
+  liftedAt   DateTime?
+
+  @@index([studentId, isActive])
+  @@index([isActive])
+}
+
+model RegistrationPolicy {
+  id                  String   @id @default(cuid())
+  semesterId          String   @unique
+  semester            Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  minCredits          Int      @default(12)
+  maxCredits          Int      @default(21)
+  registrationOpenAt  DateTime
+  registrationCloseAt DateTime
+  addDropOpenAt       DateTime
+  addDropCloseAt      DateTime
+  allowWaitlist       Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// ============================================================================
+// Communication & System
+// ============================================================================
+
+model Announcement {
+  id          String             @id @default(cuid())
+  authorId    String
+  author      User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  title       String
+  body        String
+  targetRole  UserRole?
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([targetRole])
+  @@index([expiresAt])
+}
+
+model Feedback {
+  id        String         @id @default(cuid())
+  authorId  String
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  category  String
+  subject   String
+  message   String
+  status    FeedbackStatus @default(OPEN)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  responses FeedbackResponse[]
+
+  @@index([authorId])
+  @@index([status])
+}
+
+model FeedbackResponse {
+  id          String   @id @default(cuid())
+  feedbackId  String
+  feedback    Feedback @relation(fields: [feedbackId], references: [id], onDelete: Restrict)
+  responderId String
+  responder   User     @relation(fields: [responderId], references: [id], onDelete: Restrict)
+  message     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([feedbackId])
+}
+
+model CalendarEvent {
+  id          String            @id @default(cuid())
+  semesterId  String?
+  semester    Semester?         @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  createdById String
+  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  eventType   CalendarEventType
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([semesterId])
+  @@index([startDate])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
