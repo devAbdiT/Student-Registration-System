@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { isEmailServiceConfigured, sendTransactionalEmail } from "@/lib/email";
 import { getRequiredEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { getStaffIdRegex, getStudentIdRegex } from "@/lib/validations/auth";
@@ -13,13 +14,48 @@ export const auth = betterAuth({
   }),
   secret: getRequiredEnv("BETTER_AUTH_SECRET"),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 30,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      "/reset-password": { window: 60, max: 5 },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
+    requireEmailVerification: isEmailServiceConfigured(),
+    resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendTransactionalEmail({
+        to: user.email,
+        subject: "JIT Student Registration System — Password Reset",
+        text: `Use the link below to reset your password (expires in 1 hour and works once):\n${url}`,
+        link: url,
+      });
+    },
     password: {
       hash: async (password: string) => bcrypt.hash(password, 10),
       verify: async ({ hash, password }: { hash: string; password: string }) =>
         bcrypt.compare(password, hash),
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: false,
+    expiresIn: 86400,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendTransactionalEmail({
+        to: user.email,
+        subject: "JIT Student Registration System — Verify Your Email",
+        text: `Verify your email address by opening this link:\n${url}`,
+        link: url,
+      });
     },
   },
   user: {
