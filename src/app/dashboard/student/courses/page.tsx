@@ -1,14 +1,8 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
+import { CourseSelectionChecker } from "@/components/student/course-selection-checker";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { requirePageRole } from "@/lib/permissions";
 import { getStudentAvailableOfferings } from "@/lib/services/available-courses";
@@ -74,7 +68,7 @@ export default async function StudentAvailableCoursesPage({
           </form>
         )}
 
-        {/* Empty state or Offerings grid */}
+        {/* Empty state or Selection Checker */}
         {emptyReason ? (
           <Card className="bg-surface">
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
@@ -82,83 +76,10 @@ export default async function StudentAvailableCoursesPage({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {offerings.map((offering) => (
-              <Card key={offering.id} className="flex flex-col">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <CardTitle className="text-lg">
-                        {offering.course.code} — {offering.course.title}
-                      </CardTitle>
-                      <CardDescription>
-                        Section {offering.section} · {offering.course.credits}{" "}
-                        credits
-                      </CardDescription>
-                    </div>
-                    <span
-                      className={
-                        offering.seatsLeft === 0
-                          ? "shrink-0 rounded-full bg-destructive px-2.5 py-0.5 text-xs font-medium text-destructive-foreground"
-                          : offering.seatsLeft <= 3
-                            ? "shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground"
-                            : "shrink-0 rounded-full bg-success px-2.5 py-0.5 text-xs font-medium text-success-foreground"
-                      }
-                    >
-                      {offering.seatsLeft} seat
-                      {offering.seatsLeft === 1 ? "" : "s"} left
-                    </span>
-                  </div>
-                </CardHeader>
-                <CardContent className="flex-1 space-y-2 text-sm">
-                  <p>
-                    <span className="font-medium text-foreground">
-                      Prerequisites:
-                    </span>{" "}
-                    <span className="text-muted-foreground">
-                      {offering.course.prerequisites.length > 0
-                        ? offering.course.prerequisites
-                            .map((p) => p.code)
-                            .join(", ")
-                        : "None"}
-                    </span>
-                  </p>
-                  <p>
-                    <span className="font-medium text-foreground">
-                      Instructor:
-                    </span>{" "}
-                    <span className="text-muted-foreground">
-                      {offering.instructors.length > 0
-                        ? offering.instructors.map((i) => i.name).join(", ")
-                        : "TBA"}
-                    </span>
-                  </p>
-                  <p>
-                    <span className="font-medium text-foreground">
-                      Schedule:
-                    </span>{" "}
-                    <span className="text-muted-foreground">
-                      {offering.scheduleSlots.length > 0
-                        ? offering.scheduleSlots
-                            .map(
-                              (s) =>
-                                `${s.dayOfWeek.slice(0, 3)} ${s.startTime}-${s.endTime} (${s.room})`
-                            )
-                            .join(" · ")
-                        : "TBA"}
-                    </span>
-                  </p>
-                </CardContent>
-                <CardFooter>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/dashboard/student/courses/${offering.id}`}>
-                      View Details
-                    </Link>
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+          <CourseSelectionChecker
+            offerings={offerings}
+            maxCredits={windowStatus.policy?.maxCredits ?? null}
+          />
         )}
       </div>
     </PageContainer>
