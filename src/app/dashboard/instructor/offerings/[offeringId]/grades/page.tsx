@@ -55,6 +55,7 @@ export default async function OfferingGradesPage({
 
         <GradeRosterEditor
           offeringId={data.offering.id}
+          sheetStatus={data.gradeSheet?.status ?? "DRAFT"}
           canEdit={data.canEdit}
           letters={letters}
           initialRoster={data.roster}
