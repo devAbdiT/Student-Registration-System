@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   CalendarIcon,
   ChevronDownIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   MenuIcon,
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 function NavIcon({
   icon,
 }: {
-  icon: "dashboard" | "profile" | "offerings" | "calendar";
+  icon: "dashboard" | "profile" | "offerings" | "calendar" | "history";
 }) {
   if (icon === "profile") {
     return <UserCircleIcon className="size-4 shrink-0" aria-hidden="true" />;
@@ -32,6 +33,9 @@ function NavIcon({
   }
   if (icon === "calendar") {
     return <CalendarIcon className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  if (icon === "history") {
+    return <HistoryIcon className="size-4 shrink-0" aria-hidden="true" />;
   }
   return <LayoutDashboardIcon className="size-4 shrink-0" aria-hidden="true" />;
 }
