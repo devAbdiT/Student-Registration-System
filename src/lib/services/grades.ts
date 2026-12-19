@@ -105,6 +105,7 @@ export async function getOfferingRosterForGrading(params: {
 
   const roster = offering.registrations.map((reg) => ({
     registrationId: reg.id,
+    gradeId: reg.grade?.id ?? null,
     studentName: reg.student.user.name,
     studentId: reg.student.user.institutionalId ?? "—",
     numericScore: reg.grade?.numericScore ?? null,
