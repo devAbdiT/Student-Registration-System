@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteChrome } from "@/components/layout/site-chrome";
@@ -40,7 +41,9 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <SiteChrome>{children}</SiteChrome>
+        <Suspense fallback={<div className="flex min-h-full flex-1 flex-col" />}>
+          <SiteChrome>{children}</SiteChrome>
+        </Suspense>
         <Toaster richColors position="top-right" />
       </body>
     </html>

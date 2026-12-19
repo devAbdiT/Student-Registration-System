@@ -13,6 +13,11 @@ export interface DashboardNavItem {
 export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
   STUDENT: [
     { label: "Dashboard", href: "/dashboard/student", icon: "dashboard" },
+    {
+      label: "Available Courses",
+      href: "/dashboard/student/courses",
+      icon: "offerings",
+    },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   INSTRUCTOR: [
