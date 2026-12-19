@@ -94,6 +94,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "calendar",
     },
     {
+      label: "Announcements",
+      href: "/dashboard/registrar/announcements",
+      icon: "bell",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
@@ -131,6 +136,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
+    },
+    {
+      label: "Announcements",
+      href: "/dashboard/registrar/announcements",
+      icon: "bell",
     },
     {
       label: "Notifications",

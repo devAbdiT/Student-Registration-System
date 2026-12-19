@@ -1,5 +1,6 @@
 import { UserManagementTable } from "@/components/admin/user-management-table";
 import { PageContainer } from "@/components/layout/page-container";
+import { DashboardAnnouncements } from "@/components/shared/dashboard-announcements";
 import {
   Card,
   CardContent,
@@ -45,6 +46,7 @@ export default async function AdminDashboardPage() {
       description="Administrator dashboard — manage accounts, activation status, roles, and activity logs."
     >
       <div className="space-y-6">
+        <DashboardAnnouncements role="ADMIN" />
         <Card>
           <CardHeader>
             <CardTitle>User Accounts &amp; Activation</CardTitle>
