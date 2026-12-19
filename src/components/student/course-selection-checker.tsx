@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { confirmRegistrationAction } from "@/actions/registration";
 import { checkSelectionEligibilityAction } from "@/actions/registration-check";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import type { AvailableOfferingSummary } from "@/lib/services/available-courses";
 import type { EligibilityCheckResult } from "@/lib/services/registration-rules";
+import type { ConfirmRegistrationItemResult } from "@/lib/services/registration-service";
 
 export function CourseSelectionChecker({
   offerings,
@@ -23,8 +26,13 @@ export function CourseSelectionChecker({
   offerings: AvailableOfferingSummary[];
   maxCredits: number | null;
 }) {
+  const router = useRouter();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [result, setResult] = useState<EligibilityCheckResult | null>(null);
+  const [confirmItems, setConfirmItems] = useState<
+    ConfirmRegistrationItemResult[]
+  >([]);
+  const [confirmErrors, setConfirmErrors] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
 
   const totalSelectedCredits = offerings
@@ -33,6 +41,8 @@ export function CourseSelectionChecker({
 
   function toggleOffering(id: string) {
     setResult(null);
+    setConfirmItems([]);
+    setConfirmErrors([]);
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -44,6 +54,8 @@ export function CourseSelectionChecker({
       return;
     }
 
+    setConfirmItems([]);
+    setConfirmErrors([]);
     startTransition(async () => {
       const res = await checkSelectionEligibilityAction({
         offeringIds: selectedIds,
@@ -58,6 +70,30 @@ export function CourseSelectionChecker({
       } else {
         toast.error(`${res.data.failures.length} rule check(s) failed.`);
       }
+    });
+  }
+
+  function handleConfirm() {
+    if (selectedIds.length === 0 || isPending) {
+      return;
+    }
+
+    setConfirmItems([]);
+    setConfirmErrors([]);
+    startTransition(async () => {
+      const res = await confirmRegistrationAction({
+        offeringIds: selectedIds,
+      });
+      if (!res.ok) {
+        setConfirmErrors(res.errors);
+        toast.error(res.errors[0] || "Registration could not be completed.");
+        return;
+      }
+      setConfirmItems(res.items);
+      setSelectedIds([]);
+      setResult(null);
+      toast.success("Registration request processed.");
+      router.refresh();
     });
   }
 
@@ -85,6 +121,7 @@ export function CourseSelectionChecker({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={isPending}
                   onClick={() => {
                     setSelectedIds([]);
                     setResult(null);
@@ -95,45 +132,106 @@ export function CourseSelectionChecker({
               )}
               <Button
                 type="button"
+                variant="secondary"
                 size="sm"
                 disabled={isPending || selectedIds.length === 0}
                 onClick={handleCheck}
               >
                 {isPending ? "Checking…" : "Check Eligibility"}
               </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isPending || selectedIds.length === 0}
+                onClick={handleConfirm}
+              >
+                {isPending ? "Submitting…" : "Confirm Registration"}
+              </Button>
             </div>
           </div>
         </CardHeader>
-        {result && (
-          <CardContent>
-            {result.eligible ? (
-              <div
-                role="status"
-                className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success"
-              >
-                <p className="font-semibold">
-                  All registration rules passed ({result.projectedTotalCredits}{" "}
-                  projected credit{result.projectedTotalCredits === 1 ? "" : "s"}
-                  ).
-                </p>
-                <p className="mt-1 text-xs">
-                  Submitting and confirming registration is enabled in Step 6.3.
-                </p>
-              </div>
-            ) : (
+
+        {(result || confirmItems.length > 0 || confirmErrors.length > 0) && (
+          <CardContent className="space-y-3">
+            {result &&
+              (result.eligible ? (
+                <div
+                  role="status"
+                  className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success"
+                >
+                  <p className="font-semibold">
+                    All registration rules passed ({result.projectedTotalCredits}{" "}
+                    projected credit
+                    {result.projectedTotalCredits === 1 ? "" : "s"}).
+                  </p>
+                  <p className="mt-1 text-xs">
+                    Click Confirm Registration to save your courses.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                >
+                  <p className="font-semibold">
+                    Eligibility check found {result.failures.length} issue
+                    {result.failures.length === 1 ? "" : "s"} (projected
+                    credits: {result.projectedTotalCredits}
+                    {result.maxCredits !== null ? ` / ${result.maxCredits}` : ""}
+                    )
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {result.failures.map((f, idx) => (
+                      <li key={`${f.code}-${f.offeringId ?? idx}`}>
+                        {f.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+
+            {confirmErrors.length > 0 && (
               <div
                 role="alert"
-                className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                className="space-y-1 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
               >
-                <p className="font-semibold">
-                  Eligibility check found {result.failures.length} issue
-                  {result.failures.length === 1 ? "" : "s"} (projected credits:{" "}
-                  {result.projectedTotalCredits}
-                  {result.maxCredits !== null ? ` / ${result.maxCredits}` : ""})
-                </p>
+                <p className="font-semibold">Registration failed</p>
                 <ul className="list-disc space-y-1 pl-5">
-                  {result.failures.map((f, idx) => (
-                    <li key={`${f.code}-${f.offeringId ?? idx}`}>{f.message}</li>
+                  {confirmErrors.map((err) => (
+                    <li key={err}>{err}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {confirmItems.length > 0 && (
+              <div
+                role="status"
+                className="space-y-2 rounded-md border border-border bg-card p-3 text-sm"
+              >
+                <p className="font-semibold text-foreground">
+                  Registration Results
+                </p>
+                <ul className="space-y-1">
+                  {confirmItems.map((item) => (
+                    <li
+                      key={item.offeringId}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <span
+                        className={
+                          item.outcome === "REGISTERED"
+                            ? "rounded-full bg-success px-2 py-0.5 text-xs font-medium text-success-foreground"
+                            : item.outcome === "WAITLISTED" ||
+                                item.outcome === "PENDING"
+                              ? "rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+                              : "rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                        }
+                      >
+                        {item.outcome}
+                      </span>
+                      <span className="text-foreground">{item.message}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
