@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -100,6 +103,15 @@ export default async function InstructorOfferingsPage() {
                     </div>
                   )}
                 </CardContent>
+                <CardFooter>
+                  <Button asChild size="sm">
+                    <Link
+                      href={`/dashboard/instructor/offerings/${offering.id}/grades`}
+                    >
+                      Roster &amp; Draft Grades
+                    </Link>
+                  </Button>
+                </CardFooter>
               </Card>
             );
           })}
