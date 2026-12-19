@@ -50,6 +50,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Approvals",
+      href: "/dashboard/instructor/approvals",
+      icon: "addDrop",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
@@ -62,6 +67,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
+    },
+    {
+      label: "Approvals",
+      href: "/dashboard/instructor/approvals",
+      icon: "addDrop",
     },
     {
       label: "Calendar & Policy",
@@ -86,6 +96,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
+    },
+    {
+      label: "Approvals",
+      href: "/dashboard/instructor/approvals",
+      icon: "addDrop",
     },
     {
       label: "Calendar & Policy",
