@@ -101,6 +101,12 @@ enum AnnouncementStatus {
   ARCHIVED
 }
 
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  HIGH
+}
+
 enum FeedbackStatus {
   OPEN
   IN_REVIEW
@@ -674,7 +680,8 @@ model Announcement {
   title       String
   body        String
   targetRole  UserRole?
-  status      AnnouncementStatus @default(DRAFT)
+  priority    AnnouncementPriority @default(NORMAL)
+  status      AnnouncementStatus   @default(DRAFT)
   publishedAt DateTime?
   expiresAt   DateTime?
   createdAt   DateTime           @default(now())

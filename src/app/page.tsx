@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DashboardAnnouncements } from "@/components/shared/dashboard-announcements";
 import {
   BookOpenCheckIcon,
   CalendarClockIcon,
@@ -100,7 +102,7 @@ export default function HomePage() {
 
       {/* Introduction */}
       <section className="border-b border-border bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-3">
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
               Built for the entire academic workflow
@@ -113,6 +115,9 @@ export default function HomePage() {
               on the server.
             </p>
           </div>
+          <Suspense fallback={null}>
+            <DashboardAnnouncements role={null} />
+          </Suspense>
         </div>
       </section>
 
