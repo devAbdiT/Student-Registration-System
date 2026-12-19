@@ -4,6 +4,8 @@ import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowLeftRightIcon,
+  BellIcon,
   BookOpenIcon,
   CalendarIcon,
   ChevronDownIcon,
@@ -23,7 +25,14 @@ import { cn } from "@/lib/utils";
 function NavIcon({
   icon,
 }: {
-  icon: "dashboard" | "profile" | "offerings" | "calendar" | "history";
+  icon:
+    | "dashboard"
+    | "profile"
+    | "offerings"
+    | "calendar"
+    | "history"
+    | "addDrop"
+    | "bell";
 }) {
   if (icon === "profile") {
     return <UserCircleIcon className="size-4 shrink-0" aria-hidden="true" />;
@@ -36,6 +45,12 @@ function NavIcon({
   }
   if (icon === "history") {
     return <HistoryIcon className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  if (icon === "addDrop") {
+    return <ArrowLeftRightIcon className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  if (icon === "bell") {
+    return <BellIcon className="size-4 shrink-0" aria-hidden="true" />;
   }
   return <LayoutDashboardIcon className="size-4 shrink-0" aria-hidden="true" />;
 }
