@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpenIcon,
+  CalendarIcon,
   ChevronDownIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -18,12 +19,19 @@ import { ROLE_LABELS, ROLE_NAV_ITEMS } from "@/lib/navigation";
 import type { AuthenticatedUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-function NavIcon({ icon }: { icon: "dashboard" | "profile" | "offerings" }) {
+function NavIcon({
+  icon,
+}: {
+  icon: "dashboard" | "profile" | "offerings" | "calendar";
+}) {
   if (icon === "profile") {
     return <UserCircleIcon className="size-4 shrink-0" aria-hidden="true" />;
   }
   if (icon === "offerings") {
     return <BookOpenIcon className="size-4 shrink-0" aria-hidden="true" />;
+  }
+  if (icon === "calendar") {
+    return <CalendarIcon className="size-4 shrink-0" aria-hidden="true" />;
   }
   return <LayoutDashboardIcon className="size-4 shrink-0" aria-hidden="true" />;
 }
