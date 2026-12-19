@@ -3,7 +3,14 @@ import type { UserRole } from "@/generated/prisma/client";
 export interface DashboardNavItem {
   label: string;
   href: string;
-  icon: "dashboard" | "profile" | "offerings" | "calendar" | "history";
+  icon:
+    | "dashboard"
+    | "profile"
+    | "offerings"
+    | "calendar"
+    | "history"
+    | "addDrop"
+    | "bell";
 }
 
 /**
@@ -19,9 +26,19 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Add / Drop",
+      href: "/dashboard/student/add-drop",
+      icon: "addDrop",
+    },
+    {
       label: "Registration History",
       href: "/dashboard/student/history",
       icon: "history",
+    },
+    {
+      label: "Notifications",
+      href: "/dashboard/notifications",
+      icon: "bell",
     },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
@@ -31,6 +48,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "My Offerings",
       href: "/dashboard/instructor/offerings",
       icon: "offerings",
+    },
+    {
+      label: "Notifications",
+      href: "/dashboard/notifications",
+      icon: "bell",
     },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
@@ -45,6 +67,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
+    },
+    {
+      label: "Notifications",
+      href: "/dashboard/notifications",
+      icon: "bell",
     },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
@@ -64,6 +91,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
+    },
+    {
+      label: "Notifications",
+      href: "/dashboard/notifications",
+      icon: "bell",
     },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
