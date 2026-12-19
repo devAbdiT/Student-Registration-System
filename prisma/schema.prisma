@@ -101,9 +101,16 @@ enum AnnouncementStatus {
   ARCHIVED
 }
 
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  HIGH
+}
+
 enum FeedbackStatus {
-  OPEN
-  IN_REVIEW
+  SUBMITTED
+  UNDER_REVIEW
+  RESPONDED
   RESOLVED
 }
 
@@ -674,7 +681,8 @@ model Announcement {
   title       String
   body        String
   targetRole  UserRole?
-  status      AnnouncementStatus @default(DRAFT)
+  priority    AnnouncementPriority @default(NORMAL)
+  status      AnnouncementStatus   @default(DRAFT)
   publishedAt DateTime?
   expiresAt   DateTime?
   createdAt   DateTime           @default(now())
@@ -692,7 +700,7 @@ model Feedback {
   category  String
   subject   String
   message   String
-  status    FeedbackStatus @default(OPEN)
+  status    FeedbackStatus @default(SUBMITTED)
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
