@@ -1,5 +1,4 @@
 import { UserManagementTable } from "@/components/admin/user-management-table";
-import { LogoutButton } from "@/components/auth/logout-button";
 import { PageContainer } from "@/components/layout/page-container";
 import {
   Card,
@@ -42,9 +41,8 @@ export default async function AdminDashboardPage() {
 
   return (
     <PageContainer
-      title="Administrator Dashboard"
-      description={`Signed in as ${admin.name} (${admin.email})`}
-      actions={<LogoutButton />}
+      title={`Welcome, ${admin.name}`}
+      description="Administrator dashboard — manage accounts, activation status, roles, and activity logs."
     >
       <div className="space-y-6">
         <Card>
