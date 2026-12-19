@@ -3,7 +3,7 @@ import type { UserRole } from "@/generated/prisma/client";
 export interface DashboardNavItem {
   label: string;
   href: string;
-  icon: "dashboard" | "profile" | "offerings" | "calendar";
+  icon: "dashboard" | "profile" | "offerings" | "calendar" | "history";
 }
 
 /**
@@ -17,6 +17,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Available Courses",
       href: "/dashboard/student/courses",
       icon: "offerings",
+    },
+    {
+      label: "Registration History",
+      href: "/dashboard/student/history",
+      icon: "history",
     },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
@@ -32,6 +37,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
   REGISTRAR: [
     { label: "Dashboard", href: "/dashboard/registrar", icon: "dashboard" },
     {
+      label: "Registrations",
+      href: "/dashboard/registrar/registrations",
+      icon: "history",
+    },
+    {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
@@ -44,6 +54,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Course Offerings",
       href: "/dashboard/admin/offerings",
       icon: "offerings",
+    },
+    {
+      label: "Registrations",
+      href: "/dashboard/registrar/registrations",
+      icon: "history",
     },
     {
       label: "Calendar & Policy",
