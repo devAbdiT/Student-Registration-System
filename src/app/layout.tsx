@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -15,8 +16,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JIT Student Registration System",
-  description: "JIT Student Registration System",
+  title: {
+    default: "JIT Student Registration System",
+    template: "%s | JIT Student Registration System",
+  },
+  description:
+    "Online course registration, add/drop approval, scheduling, and grade management portal for students, instructors, registrars, and administrators.",
 };
 
 export default function RootLayout({
@@ -40,6 +45,7 @@ export default function RootLayout({
         <main id="main-content" className="flex-1">
           {children}
         </main>
+        <SiteFooter />
         <Toaster richColors position="top-right" />
       </body>
     </html>
