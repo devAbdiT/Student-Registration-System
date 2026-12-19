@@ -1,0 +1,77 @@
+import type { UserRole } from "@/generated/prisma/client";
+
+export interface DashboardNavItem {
+  label: string;
+  href: string;
+  icon: "dashboard" | "profile" | "offerings" | "calendar" | "history";
+}
+
+/**
+ * Navigation menus per role.
+ * Rule: Only include menu items whose pages actually exist (no dead links).
+ */
+export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
+  STUDENT: [
+    { label: "Dashboard", href: "/dashboard/student", icon: "dashboard" },
+    {
+      label: "Available Courses",
+      href: "/dashboard/student/courses",
+      icon: "offerings",
+    },
+    {
+      label: "Registration History",
+      href: "/dashboard/student/history",
+      icon: "history",
+    },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  INSTRUCTOR: [
+    { label: "Dashboard", href: "/dashboard/instructor", icon: "dashboard" },
+    {
+      label: "My Offerings",
+      href: "/dashboard/instructor/offerings",
+      icon: "offerings",
+    },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  REGISTRAR: [
+    { label: "Dashboard", href: "/dashboard/registrar", icon: "dashboard" },
+    {
+      label: "Registrations",
+      href: "/dashboard/registrar/registrations",
+      icon: "history",
+    },
+    {
+      label: "Calendar & Policy",
+      href: "/dashboard/admin/calendar",
+      icon: "calendar",
+    },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  ADMIN: [
+    { label: "Dashboard", href: "/dashboard/admin", icon: "dashboard" },
+    {
+      label: "Course Offerings",
+      href: "/dashboard/admin/offerings",
+      icon: "offerings",
+    },
+    {
+      label: "Registrations",
+      href: "/dashboard/registrar/registrations",
+      icon: "history",
+    },
+    {
+      label: "Calendar & Policy",
+      href: "/dashboard/admin/calendar",
+      icon: "calendar",
+    },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  STUDENT: "Student",
+  INSTRUCTOR: "Instructor",
+  REGISTRAR: "Registrar",
+  ADMIN: "Administrator",
+};

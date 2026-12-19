@@ -116,6 +116,12 @@ enum CalendarEventType {
   OTHER
 }
 
+enum CalendarEventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -229,7 +235,8 @@ model AcademicYear {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  semesters Semester[]
+  semesters      Semester[]
+  calendarEvents CalendarEvent[]
 }
 
 model Semester {
@@ -647,9 +654,11 @@ model RegistrationPolicy {
   maxCredits          Int      @default(21)
   registrationOpenAt  DateTime
   registrationCloseAt DateTime
-  addDropOpenAt       DateTime
-  addDropCloseAt      DateTime
-  allowWaitlist       Boolean  @default(true)
+  addDropOpenAt           DateTime
+  addDropCloseAt          DateTime
+  gradeSubmissionDeadline DateTime?
+  allowWaitlist           Boolean   @default(true)
+  requireAdvisorApproval  Boolean   @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
@@ -707,20 +716,25 @@ model FeedbackResponse {
 }
 
 model CalendarEvent {
-  id          String            @id @default(cuid())
-  semesterId  String?
-  semester    Semester?         @relation(fields: [semesterId], references: [id], onDelete: Restrict)
-  createdById String
-  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
-  title       String
-  description String?
-  eventType   CalendarEventType
-  startDate   DateTime
-  endDate     DateTime
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id             String              @id @default(cuid())
+  academicYearId String?
+  academicYear   AcademicYear?       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  semesterId     String?
+  semester       Semester?           @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  title          String
+  description    String?
+  eventType      CalendarEventType
+  status         CalendarEventStatus @default(DRAFT)
+  startDate      DateTime
+  endDate        DateTime
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
+  @@index([academicYearId])
   @@index([semesterId])
+  @@index([status])
   @@index([startDate])
 }
 

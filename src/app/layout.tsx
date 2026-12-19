@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { SiteHeader } from "@/components/layout/site-header";
+import { SiteChrome } from "@/components/layout/site-chrome";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -15,8 +16,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JIT Student Registration System",
-  description: "JIT Student Registration System",
+  title: {
+    default: "JIT Student Registration System",
+    template: "%s | JIT Student Registration System",
+  },
+  description:
+    "Online course registration, add/drop approval, scheduling, and grade management portal for students, instructors, registrars, and administrators.",
 };
 
 export default function RootLayout({
@@ -36,10 +41,9 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <SiteHeader />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
+        <Suspense fallback={<div className="flex min-h-full flex-1 flex-col" />}>
+          <SiteChrome>{children}</SiteChrome>
+        </Suspense>
         <Toaster richColors position="top-right" />
       </body>
     </html>
