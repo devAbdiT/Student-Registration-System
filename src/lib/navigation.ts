@@ -45,6 +45,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   INSTRUCTOR: [
@@ -69,6 +70,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   REGISTRAR: [
@@ -99,10 +101,16 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "bell",
     },
     {
+      label: "Feedback Inbox",
+      href: "/dashboard/registrar/feedback",
+      icon: "history",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   ADMIN: [
@@ -143,10 +151,16 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "bell",
     },
     {
+      label: "Feedback Inbox",
+      href: "/dashboard/registrar/feedback",
+      icon: "history",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
 };
