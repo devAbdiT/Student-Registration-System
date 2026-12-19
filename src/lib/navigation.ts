@@ -1,0 +1,37 @@
+import type { UserRole } from "@/generated/prisma/client";
+
+export interface DashboardNavItem {
+  label: string;
+  href: string;
+  icon: "dashboard" | "profile";
+}
+
+/**
+ * Navigation menus per role.
+ * Rule: Only include menu items whose pages actually exist (no dead links).
+ */
+export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
+  STUDENT: [
+    { label: "Dashboard", href: "/dashboard/student", icon: "dashboard" },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  INSTRUCTOR: [
+    { label: "Dashboard", href: "/dashboard/instructor", icon: "dashboard" },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  REGISTRAR: [
+    { label: "Dashboard", href: "/dashboard/registrar", icon: "dashboard" },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+  ADMIN: [
+    { label: "Dashboard", href: "/dashboard/admin", icon: "dashboard" },
+    { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
+  ],
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  STUDENT: "Student",
+  INSTRUCTOR: "Instructor",
+  REGISTRAR: "Registrar",
+  ADMIN: "Administrator",
+};
