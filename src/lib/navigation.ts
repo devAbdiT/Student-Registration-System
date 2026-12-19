@@ -36,6 +36,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "history",
     },
     {
+      label: "My Grades",
+      href: "/dashboard/student/grades",
+      icon: "offerings",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
@@ -53,6 +58,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Approvals",
       href: "/dashboard/instructor/approvals",
       icon: "addDrop",
+    },
+    {
+      label: "Grade Sheets",
+      href: "/dashboard/instructor/grade-sheets",
+      icon: "history",
     },
     {
       label: "Notifications",
@@ -74,6 +84,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "addDrop",
     },
     {
+      label: "Grade Sheets",
+      href: "/dashboard/instructor/grade-sheets",
+      icon: "history",
+    },
+    {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
@@ -93,6 +108,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Grading Scale",
+      href: "/dashboard/admin/grading-scale",
+      icon: "offerings",
+    },
+    {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
@@ -101,6 +121,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Approvals",
       href: "/dashboard/instructor/approvals",
       icon: "addDrop",
+    },
+    {
+      label: "Grade Sheets",
+      href: "/dashboard/instructor/grade-sheets",
+      icon: "history",
     },
     {
       label: "Calendar & Policy",
