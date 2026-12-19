@@ -36,6 +36,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "history",
     },
     {
+      label: "My Grades",
+      href: "/dashboard/student/grades",
+      icon: "offerings",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
