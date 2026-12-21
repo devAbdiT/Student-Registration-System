@@ -421,6 +421,7 @@ model CourseOffering {
   @@unique([courseId, semesterId, section])
   @@index([semesterId])
   @@index([isOpen])
+  @@index([semesterId, isOpen])
 }
 
 model ScheduleSlot {
@@ -475,7 +476,10 @@ model Registration {
 
   @@unique([studentId, offeringId])
   @@index([offeringId])
+  @@index([offeringId, status])
   @@index([semesterId])
+  @@index([semesterId, status])
+  @@index([studentId, semesterId, status])
   @@index([status])
 }
 
@@ -616,6 +620,7 @@ model AddDropRequest {
   approvals Approval[]
 
   @@index([studentId, semesterId])
+  @@index([studentId, offeringId, status])
   @@index([status])
   @@index([offeringId])
 }
@@ -651,6 +656,7 @@ model AcademicHold {
   liftedAt   DateTime?
 
   @@index([studentId, isActive])
+  @@index([studentId, isActive, isBlocking])
   @@index([isActive])
 }
 
@@ -759,6 +765,7 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, isRead])
+  @@index([userId, isRead, createdAt])
   @@index([createdAt])
 }
 
@@ -774,6 +781,7 @@ model ActivityLog {
   createdAt  DateTime @default(now())
 
   @@index([actorId])
+  @@index([action, createdAt])
   @@index([entityType, entityId])
   @@index([createdAt])
 }
