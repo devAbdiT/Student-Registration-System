@@ -645,6 +645,7 @@ model AcademicHold {
   liftedBy   User?          @relation("HoldLiftedBy", fields: [liftedById], references: [id], onDelete: Restrict)
   type       HoldType
   reason     String
+  isBlocking Boolean        @default(true)
   isActive   Boolean        @default(true)
   placedAt   DateTime       @default(now())
   liftedAt   DateTime?

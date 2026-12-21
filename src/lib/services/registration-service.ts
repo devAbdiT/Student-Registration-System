@@ -45,7 +45,7 @@ export async function promoteNextWaitlistedStudentTx(
           userId: true,
           user: { select: { status: true } },
           academicHolds: {
-            where: { isActive: true },
+            where: { isActive: true, isBlocking: true },
             select: { id: true },
           },
         },
