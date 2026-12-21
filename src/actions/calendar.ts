@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { logActivity } from "@/lib/activity-log";
 import { AuthorizationError, requireRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -122,17 +123,22 @@ export async function updateCalendarEventAction(
   }
 }
 
+const deleteEventSchema = z.object({
+  id: z.string().trim().min(1, "Event ID is required."),
+});
+
 export async function deleteCalendarEventAction(input: {
   id: string;
 }): Promise<CalendarActionResult> {
   try {
     const actor = await requireRole(["ADMIN", "REGISTRAR"]);
-    if (!input.id?.trim()) {
+    const parsed = deleteEventSchema.safeParse(input);
+    if (!parsed.success) {
       return { ok: false, error: "Event ID is required." };
     }
 
     const deleted = await prisma.calendarEvent.delete({
-      where: { id: input.id },
+      where: { id: parsed.data.id },
       select: { id: true, title: true },
     });
 
