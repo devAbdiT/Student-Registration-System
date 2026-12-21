@@ -101,9 +101,16 @@ enum AnnouncementStatus {
   ARCHIVED
 }
 
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  HIGH
+}
+
 enum FeedbackStatus {
-  OPEN
-  IN_REVIEW
+  SUBMITTED
+  UNDER_REVIEW
+  RESPONDED
   RESOLVED
 }
 
@@ -414,6 +421,7 @@ model CourseOffering {
   @@unique([courseId, semesterId, section])
   @@index([semesterId])
   @@index([isOpen])
+  @@index([semesterId, isOpen])
 }
 
 model ScheduleSlot {
@@ -468,7 +476,10 @@ model Registration {
 
   @@unique([studentId, offeringId])
   @@index([offeringId])
+  @@index([offeringId, status])
   @@index([semesterId])
+  @@index([semesterId, status])
+  @@index([studentId, semesterId, status])
   @@index([status])
 }
 
@@ -609,6 +620,7 @@ model AddDropRequest {
   approvals Approval[]
 
   @@index([studentId, semesterId])
+  @@index([studentId, offeringId, status])
   @@index([status])
   @@index([offeringId])
 }
@@ -638,11 +650,13 @@ model AcademicHold {
   liftedBy   User?          @relation("HoldLiftedBy", fields: [liftedById], references: [id], onDelete: Restrict)
   type       HoldType
   reason     String
+  isBlocking Boolean        @default(true)
   isActive   Boolean        @default(true)
   placedAt   DateTime       @default(now())
   liftedAt   DateTime?
 
   @@index([studentId, isActive])
+  @@index([studentId, isActive, isBlocking])
   @@index([isActive])
 }
 
@@ -674,7 +688,8 @@ model Announcement {
   title       String
   body        String
   targetRole  UserRole?
-  status      AnnouncementStatus @default(DRAFT)
+  priority    AnnouncementPriority @default(NORMAL)
+  status      AnnouncementStatus   @default(DRAFT)
   publishedAt DateTime?
   expiresAt   DateTime?
   createdAt   DateTime           @default(now())
@@ -692,7 +707,7 @@ model Feedback {
   category  String
   subject   String
   message   String
-  status    FeedbackStatus @default(OPEN)
+  status    FeedbackStatus @default(SUBMITTED)
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
@@ -750,6 +765,7 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([userId, isRead])
+  @@index([userId, isRead, createdAt])
   @@index([createdAt])
 }
 
@@ -765,6 +781,7 @@ model ActivityLog {
   createdAt  DateTime @default(now())
 
   @@index([actorId])
+  @@index([action, createdAt])
   @@index([entityType, entityId])
   @@index([createdAt])
 }

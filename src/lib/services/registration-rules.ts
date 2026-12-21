@@ -82,7 +82,7 @@ export async function checkRegistrationEligibility(params: {
             id: true,
             departmentId: true,
             academicHolds: {
-              where: { isActive: true },
+              where: { isActive: true, isBlocking: true },
               select: { type: true, reason: true },
             },
           },

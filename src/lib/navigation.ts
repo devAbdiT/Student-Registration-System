@@ -45,6 +45,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   INSTRUCTOR: [
@@ -69,6 +70,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   REGISTRAR: [
@@ -77,6 +79,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
+    },
+    {
+      label: "Academic Holds",
+      href: "/dashboard/registrar/holds",
+      icon: "addDrop",
     },
     {
       label: "Approvals",
@@ -94,10 +101,26 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "calendar",
     },
     {
+      label: "Announcements",
+      href: "/dashboard/registrar/announcements",
+      icon: "bell",
+    },
+    {
+      label: "Feedback Inbox",
+      href: "/dashboard/registrar/feedback",
+      icon: "history",
+    },
+    {
+      label: "Reports",
+      href: "/dashboard/registrar/reports",
+      icon: "offerings",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
   ADMIN: [
@@ -113,9 +136,24 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Records",
+      href: "/dashboard/admin/records",
+      icon: "profile",
+    },
+    {
+      label: "Activity Logs",
+      href: "/dashboard/admin/logs",
+      icon: "history",
+    },
+    {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
+    },
+    {
+      label: "Academic Holds",
+      href: "/dashboard/registrar/holds",
+      icon: "addDrop",
     },
     {
       label: "Approvals",
@@ -133,10 +171,26 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "calendar",
     },
     {
+      label: "Announcements",
+      href: "/dashboard/registrar/announcements",
+      icon: "bell",
+    },
+    {
+      label: "Feedback Inbox",
+      href: "/dashboard/registrar/feedback",
+      icon: "history",
+    },
+    {
+      label: "Reports",
+      href: "/dashboard/registrar/reports",
+      icon: "offerings",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
     },
+    { label: "Feedback", href: "/dashboard/feedback", icon: "profile" },
     { label: "My Profile", href: "/dashboard/profile", icon: "profile" },
   ],
 };

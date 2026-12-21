@@ -34,7 +34,7 @@ export async function approveUserAction(
 
     const target = await prisma.user.findUnique({
       where: { id: parsed.data.userId },
-      select: { id: true, email: true, status: true },
+      select: { id: true, email: true, role: true, status: true },
     });
 
     if (!target) {
@@ -81,11 +81,23 @@ export async function deactivateUserAction(
 
     const target = await prisma.user.findUnique({
       where: { id: parsed.data.userId },
-      select: { id: true, email: true, status: true },
+      select: { id: true, email: true, role: true, status: true },
     });
 
     if (!target) {
       return { ok: false, error: "User not found." };
+    }
+
+    if (target.role === "ADMIN" && target.status === "ACTIVE") {
+      const activeAdminCount = await prisma.user.count({
+        where: { role: "ADMIN", status: "ACTIVE" },
+      });
+      if (activeAdminCount <= 1) {
+        return {
+          ok: false,
+          error: "Cannot deactivate the last active administrator.",
+        };
+      }
     }
 
     await prisma.$transaction([
@@ -136,7 +148,7 @@ export async function changeUserRoleAction(
 
     const target = await prisma.user.findUnique({
       where: { id: parsed.data.userId },
-      select: { id: true, email: true, role: true },
+      select: { id: true, email: true, role: true, status: true },
     });
 
     if (!target) {
@@ -145,6 +157,22 @@ export async function changeUserRoleAction(
 
     if (target.role === parsed.data.role) {
       return { ok: true, message: "Role is unchanged." };
+    }
+
+    if (
+      target.role === "ADMIN" &&
+      parsed.data.role !== "ADMIN" &&
+      target.status === "ACTIVE"
+    ) {
+      const activeAdminCount = await prisma.user.count({
+        where: { role: "ADMIN", status: "ACTIVE" },
+      });
+      if (activeAdminCount <= 1) {
+        return {
+          ok: false,
+          error: "Cannot demote the last active administrator.",
+        };
+      }
     }
 
     await prisma.user.update({
