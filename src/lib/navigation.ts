@@ -111,6 +111,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "history",
     },
     {
+      label: "Reports",
+      href: "/dashboard/registrar/reports",
+      icon: "offerings",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
@@ -134,6 +139,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Records",
       href: "/dashboard/admin/records",
       icon: "profile",
+    },
+    {
+      label: "Activity Logs",
+      href: "/dashboard/admin/logs",
+      icon: "history",
     },
     {
       label: "Registrations",
@@ -169,6 +179,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Feedback Inbox",
       href: "/dashboard/registrar/feedback",
       icon: "history",
+    },
+    {
+      label: "Reports",
+      href: "/dashboard/registrar/reports",
+      icon: "offerings",
     },
     {
       label: "Notifications",
