@@ -11,6 +11,13 @@ export interface ReviewAddDropResult {
   error?: string;
 }
 
+class AddDropDomainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AddDropDomainError";
+  }
+}
+
 async function assertCanReviewAsHead(
   actor: AuthenticatedUser,
   departmentId: string
@@ -103,63 +110,79 @@ export async function reviewAddDropRequest(params: {
 
     await requireOwnAdvisee(params.actor, req.studentId);
 
-    await prisma.$transaction(async (tx) => {
-      await tx.approval.create({
-        data: {
-          addDropRequestId: req.id,
-          approverId: params.actor.id,
-          stage: "ADVISOR",
-          decision: params.decision,
-          comment: trimmedComment,
-        },
-      });
-
-      if (params.decision === "REJECTED") {
-        await tx.addDropRequest.update({
-          where: { id: req.id },
-          data: { status: "REJECTED", resolvedAt: new Date() },
-        });
-        await tx.notification.create({
+    try {
+      await prisma.$transaction(async (tx) => {
+        const nextStatus =
+          params.decision === "REJECTED" ? "REJECTED" : "PENDING_HEAD";
+        const claimed = await tx.addDropRequest.updateMany({
+          where: { id: req.id, status: "PENDING_ADVISOR" },
           data: {
-            userId: req.student.userId,
-            title: `${req.type} Request Rejected by Advisor`,
-            message: `Your ${req.type} request for ${label} was rejected by your advisor.${
-              trimmedComment ? ` Reason: ${trimmedComment}` : ""
-            }`,
-            link: "/dashboard/student/add-drop",
+            status: nextStatus,
+            ...(params.decision === "REJECTED"
+              ? { resolvedAt: new Date() }
+              : {}),
           },
         });
-      } else {
-        await tx.addDropRequest.update({
-          where: { id: req.id },
-          data: { status: "PENDING_HEAD" },
-        });
-        await tx.notification.create({
+        if (claimed.count === 0) {
+          throw new AddDropDomainError(
+            "This request is no longer awaiting advisor review."
+          );
+        }
+
+        await tx.approval.create({
           data: {
-            userId: req.student.userId,
-            title: `${req.type} Request Approved by Advisor`,
-            message: `Your ${req.type} request for ${label} passed advisor review and is now awaiting department head approval.`,
-            link: "/dashboard/student/add-drop",
+            addDropRequestId: req.id,
+            approverId: params.actor.id,
+            stage: "ADVISOR",
+            decision: params.decision,
+            comment: trimmedComment,
           },
         });
 
-        // Notify active department head(s)
-        const heads = await tx.departmentHeadAssignment.findMany({
-          where: { departmentId: req.student.departmentId, isActive: true },
-          select: { instructor: { select: { userId: true } } },
-        });
-        for (const head of heads) {
+        if (params.decision === "REJECTED") {
           await tx.notification.create({
             data: {
-              userId: head.instructor.userId,
-              title: `${req.type} Request Awaiting Final Approval`,
-              message: `${req.student.user.name}'s ${req.type} request for ${label} has been approved by the advisor.`,
-              link: "/dashboard/instructor/approvals",
+              userId: req.student.userId,
+              title: `${req.type} Request Rejected by Advisor`,
+              message: `Your ${req.type} request for ${label} was rejected by your advisor.${
+                trimmedComment ? ` Reason: ${trimmedComment}` : ""
+              }`,
+              link: "/dashboard/student/add-drop",
             },
           });
+        } else {
+          await tx.notification.create({
+            data: {
+              userId: req.student.userId,
+              title: `${req.type} Request Approved by Advisor`,
+              message: `Your ${req.type} request for ${label} passed advisor review and is now awaiting department head approval.`,
+              link: "/dashboard/student/add-drop",
+            },
+          });
+
+          // Notify active department head(s)
+          const heads = await tx.departmentHeadAssignment.findMany({
+            where: { departmentId: req.student.departmentId, isActive: true },
+            select: { instructor: { select: { userId: true } } },
+          });
+          for (const head of heads) {
+            await tx.notification.create({
+              data: {
+                userId: head.instructor.userId,
+                title: `${req.type} Request Awaiting Final Approval`,
+                message: `${req.student.user.name}'s ${req.type} request for ${label} has been approved by the advisor.`,
+                link: "/dashboard/instructor/approvals",
+              },
+            });
+          }
         }
+      });
+    } catch (error) {
+      if (error instanceof AddDropDomainError) {
+        return { ok: false, error: error.message };
       }
-    });
+      return { ok: false, error: "Unable to process advisor review." };
+    }
 
     return {
       ok: true,
@@ -188,31 +211,43 @@ export async function reviewAddDropRequest(params: {
   await assertCanReviewAsHead(params.actor, req.student.departmentId);
 
   if (params.decision === "REJECTED") {
-    await prisma.$transaction(async (tx) => {
-      await tx.approval.create({
-        data: {
-          addDropRequestId: req.id,
-          approverId: params.actor.id,
-          stage: "DEPARTMENT_HEAD",
-          decision: "REJECTED",
-          comment: trimmedComment,
-        },
+    try {
+      await prisma.$transaction(async (tx) => {
+        const claimed = await tx.addDropRequest.updateMany({
+          where: { id: req.id, status: "PENDING_HEAD" },
+          data: { status: "REJECTED", resolvedAt: new Date() },
+        });
+        if (claimed.count === 0) {
+          throw new AddDropDomainError(
+            "This request is no longer awaiting department head approval."
+          );
+        }
+        await tx.approval.create({
+          data: {
+            addDropRequestId: req.id,
+            approverId: params.actor.id,
+            stage: "DEPARTMENT_HEAD",
+            decision: "REJECTED",
+            comment: trimmedComment,
+          },
+        });
+        await tx.notification.create({
+          data: {
+            userId: req.student.userId,
+            title: `${req.type} Request Rejected by Department Head`,
+            message: `Your ${req.type} request for ${label} was rejected.${
+              trimmedComment ? ` Reason: ${trimmedComment}` : ""
+            }`,
+            link: "/dashboard/student/add-drop",
+          },
+        });
       });
-      await tx.addDropRequest.update({
-        where: { id: req.id },
-        data: { status: "REJECTED", resolvedAt: new Date() },
-      });
-      await tx.notification.create({
-        data: {
-          userId: req.student.userId,
-          title: `${req.type} Request Rejected by Department Head`,
-          message: `Your ${req.type} request for ${label} was rejected.${
-            trimmedComment ? ` Reason: ${trimmedComment}` : ""
-          }`,
-          link: "/dashboard/student/add-drop",
-        },
-      });
-    });
+    } catch (error) {
+      if (error instanceof AddDropDomainError) {
+        return { ok: false, error: error.message };
+      }
+      return { ok: false, error: "Unable to reject request." };
+    }
 
     return {
       ok: true,
@@ -252,7 +287,17 @@ export async function reviewAddDropRequest(params: {
       `;
       const locked = lockedRows[0];
       if (!locked) {
-        throw new Error("Course offering not found.");
+        throw new AddDropDomainError("Course offering not found.");
+      }
+
+      const claimed = await tx.addDropRequest.updateMany({
+        where: { id: req.id, status: "PENDING_HEAD" },
+        data: { status: "APPROVED", resolvedAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        throw new AddDropDomainError(
+          "This request is no longer awaiting department head approval."
+        );
       }
 
       if (req.type === "ADD") {
@@ -262,7 +307,7 @@ export async function reviewAddDropRequest(params: {
         const currentCount = Math.max(locked.enrolledCount, actualRegistered);
 
         if (currentCount >= locked.capacity) {
-          throw new Error(
+          throw new AddDropDomainError(
             `${label} is now full (${currentCount}/${locked.capacity} seats taken). Cannot approve this ADD request.`
           );
         }
@@ -306,7 +351,7 @@ export async function reviewAddDropRequest(params: {
         });
 
         if (!existing || existing.status !== "REGISTERED") {
-          throw new Error(
+          throw new AddDropDomainError(
             `Student is no longer registered in ${label}, so this DROP request cannot be approved.`
           );
         }
@@ -335,11 +380,6 @@ export async function reviewAddDropRequest(params: {
         },
       });
 
-      await tx.addDropRequest.update({
-        where: { id: req.id },
-        data: { status: "APPROVED", resolvedAt: new Date() },
-      });
-
       await tx.notification.create({
         data: {
           userId: req.student.userId,
@@ -355,12 +395,12 @@ export async function reviewAddDropRequest(params: {
       message: `Final approval complete for ${req.type} ${label}. Registration updated.`,
     };
   } catch (error) {
+    if (error instanceof AddDropDomainError) {
+      return { ok: false, error: error.message };
+    }
     return {
       ok: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unable to complete final approval.",
+      error: "Unable to complete final approval.",
     };
   }
 }
