@@ -1,6 +1,7 @@
 import { UserManagementTable } from "@/components/admin/user-management-table";
 import { PageContainer } from "@/components/layout/page-container";
 import { DashboardAnnouncements } from "@/components/shared/dashboard-announcements";
+import { StatsOverviewCards } from "@/components/shared/stats-overview-cards";
 import {
   Card,
   CardContent,
@@ -10,11 +11,13 @@ import {
 } from "@/components/ui/card";
 import { requirePageRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { getDashboardStatistics } from "@/lib/services/reports";
 
 export default async function AdminDashboardPage() {
   const admin = await requirePageRole("ADMIN");
 
-  const [users, recentLogs] = await Promise.all([
+  const [stats, users, recentLogs] = await Promise.all([
+    getDashboardStatistics(),
     prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       select: {
@@ -47,6 +50,7 @@ export default async function AdminDashboardPage() {
     >
       <div className="space-y-6">
         <DashboardAnnouncements role="ADMIN" />
+        <StatsOverviewCards stats={stats} />
         <Card>
           <CardHeader>
             <CardTitle>User Accounts &amp; Activation</CardTitle>
