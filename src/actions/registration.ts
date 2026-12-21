@@ -89,6 +89,13 @@ export async function confirmRegistrationAction(input: {
   }
 }
 
+class RegistrationDomainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RegistrationDomainError";
+  }
+}
+
 export async function reviewPendingRegistrationAction(input: {
   registrationId: string;
   decision: "APPROVE" | "REJECT";
@@ -133,13 +140,19 @@ export async function reviewPendingRegistrationAction(input: {
     await requireOwnAdvisee(actor, reg.studentId);
 
     if (parsed.data.decision === "REJECT") {
-      await prisma.registration.update({
-        where: { id: reg.id },
+      const updated = await prisma.registration.updateMany({
+        where: { id: reg.id, status: "PENDING" },
         data: {
           status: "REJECTED",
           rejectionReason: parsed.data.reason!.trim(),
         },
       });
+      if (updated.count === 0) {
+        return {
+          ok: false,
+          error: "This registration is no longer pending review.",
+        };
+      }
 
       await logActivity({
         actorId: actor.id,
@@ -166,7 +179,17 @@ export async function reviewPendingRegistrationAction(input: {
       `;
       const locked = lockedRows[0];
       if (!locked) {
-        throw new Error("Offering not found.");
+        throw new RegistrationDomainError("Offering not found.");
+      }
+
+      const claimed = await tx.registration.updateMany({
+        where: { id: reg.id, status: "PENDING" },
+        data: { status: "PENDING" },
+      });
+      if (claimed.count === 0) {
+        throw new RegistrationDomainError(
+          "This registration is no longer pending review."
+        );
       }
 
       const actualRegistered = await tx.registration.count({
@@ -189,7 +212,9 @@ export async function reviewPendingRegistrationAction(input: {
       const allowWaitlist =
         reg.offering.semester.registrationPolicy?.allowWaitlist ?? true;
       if (!allowWaitlist) {
-        throw new Error("Offering is now full and waitlisting is disabled.");
+        throw new RegistrationDomainError(
+          "Offering is now full and waitlisting is disabled."
+        );
       }
 
       const maxEntry = await tx.waitlistEntry.aggregate({
@@ -230,13 +255,12 @@ export async function reviewPendingRegistrationAction(input: {
 
     return { ok: true, message: outcomeMessage };
   } catch (error) {
-    if (error instanceof AuthorizationError) {
+    if (error instanceof AuthorizationError || error instanceof RegistrationDomainError) {
       return { ok: false, error: error.message };
     }
     return {
       ok: false,
-      error:
-        error instanceof Error ? error.message : "Unable to review registration.",
+      error: "Unable to review registration.",
     };
   }
 }

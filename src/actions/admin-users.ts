@@ -41,18 +41,6 @@ export async function approveUserAction(
       return { ok: false, error: "User not found." };
     }
 
-    if (target.role === "ADMIN" && target.status === "ACTIVE") {
-      const activeAdminCount = await prisma.user.count({
-        where: { role: "ADMIN", status: "ACTIVE" },
-      });
-      if (activeAdminCount <= 1) {
-        return {
-          ok: false,
-          error: "Cannot deactivate the last active administrator.",
-        };
-      }
-    }
-
     await prisma.user.update({
       where: { id: target.id },
       data: { status: "ACTIVE" },
