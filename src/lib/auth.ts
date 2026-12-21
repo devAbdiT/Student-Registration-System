@@ -137,6 +137,23 @@ export const auth = betterAuth({
           };
         },
       },
+      update: {
+        before: async (user) => {
+          // Block self-service changes to privileged fields via Better Auth APIs.
+          // Admin role/status updates go directly through Prisma in admin-users.ts.
+          if (
+            "role" in user ||
+            "status" in user ||
+            "institutionalId" in user
+          ) {
+            throw new APIError("FORBIDDEN", {
+              message:
+                "You cannot modify your role, account status, or institutional ID.",
+            });
+          }
+          return { data: user };
+        },
+      },
     },
     session: {
       create: {
