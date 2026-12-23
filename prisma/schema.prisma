@@ -129,6 +129,24 @@ enum CalendarEventStatus {
   CANCELLED
 }
 
+enum AcademicStandingStatus {
+  GOOD_STANDING
+  WARNING
+  PROBATION
+  DISMISSAL
+}
+
+enum GradeReplacementMode {
+  LATEST_ATTEMPT
+  HIGHEST_GRADE
+  AVERAGE_ALL
+}
+
+enum CurriculumCourseCategory {
+  REQUIRED
+  ELECTIVE
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -232,6 +250,7 @@ model Department {
   instructors               InstructorProfile[]
   staff                     StaffProfile[]
   courses                   Course[]
+  programs                  Program[]
   advisorAssignments        AdvisorAssignment[]
   departmentHeadAssignments DepartmentHeadAssignment[]
 }
@@ -244,8 +263,11 @@ model AcademicYear {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  semesters      Semester[]
-  calendarEvents CalendarEvent[]
+  semesters        Semester[]
+  calendarEvents   CalendarEvent[]
+  gradingScales    GradingScale[]
+  standingPolicies AcademicStandingPolicy[]
+  retakePolicies   RetakePolicy[]
 }
 
 model Semester {
@@ -267,6 +289,7 @@ model Semester {
   addDropRequests    AddDropRequest[]
   registrationPolicy RegistrationPolicy?
   calendarEvents     CalendarEvent[]
+  standingRecords    AcademicStandingRecord[]
 
   @@unique([academicYearId, term])
   @@index([academicYearId])
@@ -278,24 +301,31 @@ model Semester {
 // ============================================================================
 
 model StudentProfile {
-  id            String     @id @default(cuid())
-  userId        String     @unique
-  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  departmentId  String
-  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  admissionYear Int
-  yearLevel     Int        @default(1)
-  programType   String     @default("REGULAR")
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id                  String             @id @default(cuid())
+  userId              String             @unique
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId        String
+  department          Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  programId           String?
+  program             Program?           @relation(fields: [programId], references: [id], onDelete: SetNull)
+  curriculumVersionId String?
+  curriculumVersion   CurriculumVersion? @relation(fields: [curriculumVersionId], references: [id], onDelete: SetNull)
+  admissionYear       Int
+  yearLevel           Int                @default(1)
+  programType         String             @default("REGULAR")
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   advisorAssignments AdvisorAssignment[]
   registrations      Registration[]
   waitlistEntries    WaitlistEntry[]
   addDropRequests    AddDropRequest[]
   academicHolds      AcademicHold[]
+  standingRecords    AcademicStandingRecord[]
 
   @@index([departmentId])
+  @@index([programId])
+  @@index([curriculumVersionId])
   @@index([yearLevel])
 }
 
@@ -380,9 +410,12 @@ model Course {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  prerequisites  CoursePrerequisite[] @relation("CoursePrerequisites")
-  prerequisiteOf CoursePrerequisite[] @relation("PrerequisiteForCourses")
-  offerings      CourseOffering[]
+  prerequisites     CoursePrerequisite[] @relation("CoursePrerequisites")
+  prerequisiteOf    CoursePrerequisite[] @relation("PrerequisiteForCourses")
+  offerings         CourseOffering[]
+  curriculumCourses CurriculumCourse[]
+  equivalenciesFrom CourseEquivalency[]  @relation("EquivalencySource")
+  equivalenciesTo   CourseEquivalency[]  @relation("EquivalencyTarget")
 
   @@index([departmentId])
   @@index([isActive])
@@ -506,15 +539,19 @@ model WaitlistEntry {
 // ============================================================================
 
 model GradingScale {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  description String?
-  isDefault   Boolean  @default(false)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String        @id @default(cuid())
+  name           String        @unique
+  description    String?
+  academicYearId String?
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  isDefault      Boolean       @default(false)
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   bands GradeBand[]
+
+  @@index([academicYearId])
 }
 
 model GradeBand {
@@ -526,6 +563,8 @@ model GradeBand {
   maxScore       Float
   gradePoints    Float
   isPassing      Boolean      @default(true)
+  countsInGpa    Boolean      @default(true)
+  isSpecial      Boolean      @default(false)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -820,4 +859,138 @@ model LoginLockout {
   updatedAt    DateTime  @updatedAt
 
   @@index([lockedUntil])
+}
+
+// ============================================================================
+// Official Academic Rules & Curricula (Phase P3)
+// ============================================================================
+
+model AcademicStandingPolicy {
+  id                        String        @id @default(cuid())
+  name                      String        @unique
+  academicYearId            String?
+  academicYear              AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  isDefault                 Boolean       @default(false)
+  goodStandingMinCgpa       Float         @default(2.0)
+  warningMinCgpa            Float         @default(1.75)
+  probationMinCgpa          Float         @default(1.5)
+  maxConsecutiveProbation   Int           @default(2)
+  autoCreateHoldOnProbation Boolean       @default(false)
+  autoCreateHoldOnDismissal Boolean       @default(true)
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  @@index([academicYearId])
+}
+
+model AcademicStandingRecord {
+  id                        String                 @id @default(cuid())
+  studentId                 String
+  student                   StudentProfile         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  semesterId                String
+  semester                  Semester               @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  sgpa                      Float
+  cgpa                      Float
+  calculatedStanding        AcademicStandingStatus
+  finalStanding             AcademicStandingStatus
+  consecutiveProbationCount Int                    @default(0)
+  reviewedById              String?
+  reviewedAt                DateTime?
+  notes                     String?
+  autoHoldCreated           Boolean                @default(false)
+  holdId                    String?
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
+
+  @@unique([studentId, semesterId])
+  @@index([semesterId, finalStanding])
+}
+
+model StandingCreditLimit {
+  id               String                 @id @default(cuid())
+  standing         AcademicStandingStatus @unique
+  minCredits       Int
+  maxCredits       Int
+  summerMaxCredits Int                    @default(8)
+  overloadMinCgpa  Float?
+  updatedAt        DateTime               @updatedAt
+}
+
+model RetakePolicy {
+  id                    String               @id @default(cuid())
+  name                  String               @unique
+  academicYearId        String?
+  academicYear          AcademicYear?        @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  isDefault             Boolean              @default(false)
+  replacementMode       GradeReplacementMode @default(LATEST_ATTEMPT)
+  maxAttempts           Int                  @default(3)
+  retakeEligibleLetters String               @default("D,F,NG")
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@index([academicYearId])
+}
+
+model Program {
+  id            String     @id @default(cuid())
+  code          String     @unique
+  name          String
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  degreeLevel   String     @default("BSc")
+  durationYears Int        @default(5)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  curricula CurriculumVersion[]
+  students  StudentProfile[]
+
+  @@index([departmentId])
+}
+
+model CurriculumVersion {
+  id                   String   @id @default(cuid())
+  programId            String
+  program              Program  @relation(fields: [programId], references: [id], onDelete: Restrict)
+  versionLabel         String
+  effectiveYear        Int
+  totalCreditsRequired Int      @default(150)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  courses  CurriculumCourse[]
+  students StudentProfile[]
+
+  @@unique([programId, versionLabel])
+  @@index([programId, isActive])
+}
+
+model CurriculumCourse {
+  id                  String                   @id @default(cuid())
+  curriculumVersionId String
+  curriculumVersion   CurriculumVersion        @relation(fields: [curriculumVersionId], references: [id], onDelete: Restrict)
+  courseId            String
+  course              Course                   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  yearLevel           Int
+  term                SemesterTerm
+  category            CurriculumCourseCategory @default(REQUIRED)
+  createdAt           DateTime                 @default(now())
+
+  @@unique([curriculumVersionId, courseId])
+  @@index([curriculumVersionId, yearLevel, term])
+}
+
+model CourseEquivalency {
+  id                 String   @id @default(cuid())
+  courseId           String
+  course             Course   @relation("EquivalencySource", fields: [courseId], references: [id], onDelete: Restrict)
+  equivalentCourseId String
+  equivalentCourse   Course   @relation("EquivalencyTarget", fields: [equivalentCourseId], references: [id], onDelete: Restrict)
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  @@unique([courseId, equivalentCourseId])
+  @@index([equivalentCourseId])
 }
