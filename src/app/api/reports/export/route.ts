@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { logActivity } from "@/lib/activity-log";
+import { checkSharedRateLimit } from "@/lib/rate-limit";
 import { getServerSession } from "@/lib/session";
 import { formatEthiopianDateTime } from "@/lib/services/registration-window";
 import { getReportTableData, isReportType } from "@/lib/services/reports";
@@ -16,6 +17,18 @@ export async function GET(request: NextRequest) {
   }
   if (user.role !== "ADMIN" && user.role !== "REGISTRAR") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const limit = await checkSharedRateLimit({
+    key: `pdf-export:${user.id}`,
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many export requests. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
   }
 
   const sp = request.nextUrl.searchParams;

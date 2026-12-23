@@ -139,14 +139,16 @@ model User {
   email           String     @unique
   emailVerified   Boolean    @default(false)
   image           String?
-  institutionalId String?    @unique
-  role            UserRole   @default(STUDENT)
-  status          UserStatus @default(PENDING)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  institutionalId  String?    @unique
+  role             UserRole   @default(STUDENT)
+  status           UserStatus @default(PENDING)
+  twoFactorEnabled Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
   sessions              Session[]
   accounts              Account[]
+  twoFactors            TwoFactor[]
   studentProfile        StudentProfile?
   instructorProfile     InstructorProfile?
   staffProfile          StaffProfile?
@@ -784,4 +786,38 @@ model ActivityLog {
   @@index([action, createdAt])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ============================================================================
+// Security Hardening (Phase P1)
+// ============================================================================
+
+model TwoFactor {
+  id          String @id @default(cuid())
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(1)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}
+
+model LoginLockout {
+  email        String    @id
+  failedCount  Int       @default(0)
+  lockedUntil  DateTime?
+  lastFailedAt DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@index([lockedUntil])
 }

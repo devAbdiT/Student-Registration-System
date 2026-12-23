@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity-log";
+import { checkSharedRateLimit } from "@/lib/rate-limit";
 import { AuthorizationError, requireRole } from "@/lib/permissions";
 import { submitAddDropRequest } from "@/lib/services/add-drop";
 import {
@@ -18,6 +19,19 @@ export async function submitAddDropRequestAction(
 ): Promise<AddDropActionResult> {
   try {
     const user = await requireRole("STUDENT");
+    const limit = await checkSharedRateLimit({
+      key: `add-drop:${user.id}`,
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return {
+        ok: false,
+        errors: [
+          `Too many add/drop requests. Please wait ${limit.retryAfterSeconds} seconds.`,
+        ],
+      };
+    }
     const parsed = createAddDropRequestSchema.safeParse(input);
     if (!parsed.success) {
       return {

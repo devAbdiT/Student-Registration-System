@@ -6,7 +6,13 @@ import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
 import { isEmailServiceConfigured } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import {
+  checkSharedRateLimit,
+  clearLoginLockout,
+  getClientIpFromHeaders,
+  getLoginLockoutStatus,
+  recordFailedLogin,
+} from "@/lib/rate-limit";
 import { getRoleDashboardPath } from "@/lib/session";
 import {
   forgotPasswordSchema,
@@ -31,7 +37,7 @@ const RESET_LIMIT = 5;
 export async function signUpAction(input: SignUpInput): Promise<AuthActionResult> {
   const reqHeaders = await headers();
   const ip = getClientIpFromHeaders(reqHeaders);
-  const limit = checkRateLimit({
+  const limit = await checkSharedRateLimit({
     key: `signup:${ip}`,
     limit: SIGNUP_LIMIT,
     windowMs: RATE_LIMIT_WINDOW_MS,
@@ -72,7 +78,7 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
   if (existingId) {
     return {
       ok: false,
-      error: "This institutional ID is already registered.",
+      error: "Unable to create account with the provided details.",
     };
   }
 
@@ -133,7 +139,7 @@ export async function signUpAction(input: SignUpInput): Promise<AuthActionResult
 export async function loginAction(input: LoginInput): Promise<AuthActionResult> {
   const reqHeaders = await headers();
   const ip = getClientIpFromHeaders(reqHeaders);
-  const limit = checkRateLimit({
+  const limit = await checkSharedRateLimit({
     key: `login:${ip}`,
     limit: LOGIN_LIMIT,
     windowMs: RATE_LIMIT_WINDOW_MS,
@@ -157,11 +163,21 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
   const email = parsed.data.email.toLowerCase();
   const password = parsed.data.password;
 
+  const lockout = await getLoginLockoutStatus(email);
+  if (lockout.locked) {
+    return {
+      ok: false,
+      error: `Too many failed attempts. Please wait ${lockout.retryAfterSeconds} seconds and try again.`,
+    };
+  }
+
   try {
     const result = await auth.api.signInEmail({
       body: { email, password },
       headers: reqHeaders,
     });
+
+    await clearLoginLockout(email);
 
     const user = await prisma.user.findUnique({
       where: { id: result.user.id },
@@ -187,6 +203,14 @@ export async function loginAction(input: LoginInput): Promise<AuthActionResult> 
       };
     }
 
+    const failed = await recordFailedLogin(email);
+    if (failed.lockoutSeconds > 0) {
+      return {
+        ok: false,
+        error: `Invalid email or password. Account temporarily slowed — try again in ${failed.lockoutSeconds} seconds.`,
+      };
+    }
+
     return {
       ok: false,
       error: "Invalid email or password.",
@@ -199,7 +223,7 @@ export async function forgotPasswordAction(
 ): Promise<AuthActionResult> {
   const reqHeaders = await headers();
   const ip = getClientIpFromHeaders(reqHeaders);
-  const limit = checkRateLimit({
+  const limit = await checkSharedRateLimit({
     key: `forgot:${ip}`,
     limit: RESET_LIMIT,
     windowMs: RATE_LIMIT_WINDOW_MS,
@@ -246,7 +270,7 @@ export async function resetPasswordAction(
 ): Promise<AuthActionResult> {
   const reqHeaders = await headers();
   const ip = getClientIpFromHeaders(reqHeaders);
-  const limit = checkRateLimit({
+  const limit = await checkSharedRateLimit({
     key: `reset:${ip}`,
     limit: RESET_LIMIT,
     windowMs: RATE_LIMIT_WINDOW_MS,

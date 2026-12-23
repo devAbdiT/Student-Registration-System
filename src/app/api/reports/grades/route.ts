@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { checkSharedRateLimit } from "@/lib/rate-limit";
 import { getServerSession } from "@/lib/session";
 import { formatEthiopianDateTime } from "@/lib/services/registration-window";
 import { getStudentPublishedGrades } from "@/lib/services/student-grades";
@@ -16,6 +17,18 @@ export async function GET() {
   }
   if (user.role !== "STUDENT") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const limit = await checkSharedRateLimit({
+    key: `pdf-grades:${user.id}`,
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many report requests. Retry in ${limit.retryAfterSeconds}s.` },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
   }
 
   const { student, report } = await getStudentPublishedGrades(user.id);
