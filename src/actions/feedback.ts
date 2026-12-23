@@ -9,7 +9,7 @@ import {
   requireUser,
 } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { checkSharedRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/services/notifications";
 import {
   replyFeedbackSchema,
@@ -31,7 +31,7 @@ export async function submitFeedbackAction(
     const reqHeaders = await headers();
     const ip = getClientIpFromHeaders(reqHeaders);
 
-    const limit = checkRateLimit({
+    const limit = await checkSharedRateLimit({
       key: `feedback:${user.id}:${ip}`,
       limit: FEEDBACK_LIMIT,
       windowMs: FEEDBACK_WINDOW_MS,

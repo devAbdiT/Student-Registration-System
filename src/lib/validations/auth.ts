@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { evaluatePasswordPolicy } from "@/lib/security-core";
 
 export const SIGNUP_ROLES = ["STUDENT", "INSTRUCTOR", "REGISTRAR"] as const;
 export type SignUpRole = (typeof SIGNUP_ROLES)[number];
@@ -11,7 +12,11 @@ export function getStudentIdRegex(): RegExp {
     process.env.NEXT_PUBLIC_STUDENT_ID_REGEX?.trim() ||
     process.env.STUDENT_ID_REGEX?.trim() ||
     DEFAULT_STUDENT_ID_PATTERN;
-  return new RegExp(raw, "i");
+  try {
+    return new RegExp(raw, "i");
+  } catch {
+    return new RegExp(DEFAULT_STUDENT_ID_PATTERN, "i");
+  }
 }
 
 export function getStaffIdRegex(): RegExp {
@@ -19,7 +24,11 @@ export function getStaffIdRegex(): RegExp {
     process.env.NEXT_PUBLIC_STAFF_ID_REGEX?.trim() ||
     process.env.STAFF_ID_REGEX?.trim() ||
     DEFAULT_STAFF_ID_PATTERN;
-  return new RegExp(raw, "i");
+  try {
+    return new RegExp(raw, "i");
+  } catch {
+    return new RegExp(DEFAULT_STAFF_ID_PATTERN, "i");
+  }
 }
 
 export const STUDENT_ID_HINT = "e.g. JIT/STD/2025/001";
@@ -40,10 +49,12 @@ export const signUpSchema = z
       .min(2, "Full name must be at least 2 characters.")
       .max(100, "Full name must be 100 characters or fewer."),
     email: z.string().trim().email("Enter a valid email address.").toLowerCase(),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(128, "Password must be 128 characters or fewer."),
+    password: z.string().superRefine((val, ctx) => {
+      const check = evaluatePasswordPolicy(val);
+      for (const message of check.errors) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
+    }),
     role: z.enum(SIGNUP_ROLES, {
       message: "Select Student, Instructor, or Registrar.",
     }),
@@ -82,10 +93,12 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export const resetPasswordSchema = z
   .object({
     token: z.string().trim().min(1, "Reset token is missing or invalid."),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(128, "Password must be 128 characters or fewer."),
+    newPassword: z.string().superRefine((val, ctx) => {
+      const check = evaluatePasswordPolicy(val);
+      for (const message of check.errors) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
+    }),
     confirmPassword: z.string().min(1, "Please confirm your password."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
