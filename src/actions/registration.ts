@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logActivity } from "@/lib/activity-log";
+import { checkSharedRateLimit } from "@/lib/rate-limit";
 import {
   AuthorizationError,
   requireOwnAdvisee,
@@ -46,6 +47,19 @@ export async function confirmRegistrationAction(input: {
 }): Promise<ConfirmRegistrationActionResult> {
   try {
     const user = await requireRole("STUDENT");
+    const limit = await checkSharedRateLimit({
+      key: `confirm-reg:${user.id}`,
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (!limit.allowed) {
+      return {
+        ok: false,
+        errors: [
+          `Too many registration attempts. Please wait ${limit.retryAfterSeconds} seconds.`,
+        ],
+      };
+    }
     const parsed = confirmSchema.safeParse(input);
     if (!parsed.success) {
       return {
