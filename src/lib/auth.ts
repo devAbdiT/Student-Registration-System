@@ -3,17 +3,25 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { isEmailServiceConfigured, sendTransactionalEmail } from "@/lib/email";
-import { getRequiredEnv } from "@/lib/env";
+import { getValidatedEnv } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { getStaffIdRegex, getStudentIdRegex } from "@/lib/validations/auth";
 
+const env = getValidatedEnv();
+
 export const auth = betterAuth({
+  appName: "JIT Student Registration System",
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  secret: getRequiredEnv("BETTER_AUTH_SECRET"),
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL || "http://localhost:3000",
+  session: {
+    expiresIn: 60 * 60 * 24 * 7, // 7 days
+    updateAge: 60 * 60 * 24, // refresh expiry once per day
+  },
   rateLimit: {
     enabled: true,
     window: 60,
@@ -144,11 +152,12 @@ export const auth = betterAuth({
           if (
             "role" in user ||
             "status" in user ||
-            "institutionalId" in user
+            "institutionalId" in user ||
+            "twoFactorEnabled" in user
           ) {
             throw new APIError("FORBIDDEN", {
               message:
-                "You cannot modify your role, account status, or institutional ID.",
+                "You cannot modify your role, account status, institutional ID, or 2FA flag directly.",
             });
           }
           return { data: user };
@@ -175,5 +184,10 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    twoFactor({
+      issuer: "JIT Student Registration System",
+    }),
+    nextCookies(),
+  ],
 });
