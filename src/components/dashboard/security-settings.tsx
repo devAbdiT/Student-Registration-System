@@ -96,11 +96,13 @@ export function SecuritySettings({
         toast.error(error.message || "Could not start 2FA setup.");
         return;
       }
-      if (data) {
+      if (data && "totpURI" in data) {
         setTotpUri(data.totpURI);
         setBackupCodes(data.backupCodes);
         setTwoFaPassword("");
         toast.success("Scan the setup URI in your authenticator app and confirm the 6-digit code.");
+      } else {
+        toast.error("TOTP authenticator setup is unavailable.");
       }
     });
   }
