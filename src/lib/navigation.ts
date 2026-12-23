@@ -41,6 +41,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Degree Audit",
+      href: "/dashboard/student/degree-audit",
+      icon: "history",
+    },
+    {
       label: "Notifications",
       href: "/dashboard/notifications",
       icon: "bell",
@@ -86,6 +91,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Academic Holds",
       href: "/dashboard/registrar/holds",
       icon: "addDrop",
+    },
+    {
+      label: "Academic Standing",
+      href: "/dashboard/admin/academic-standing",
+      icon: "history",
     },
     {
       label: "Approvals",
@@ -157,6 +167,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Academic Holds",
       href: "/dashboard/registrar/holds",
       icon: "addDrop",
+    },
+    {
+      label: "Academic Standing",
+      href: "/dashboard/admin/academic-standing",
+      icon: "history",
     },
     {
       label: "Approvals",
