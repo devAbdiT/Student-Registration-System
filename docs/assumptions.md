@@ -1,18 +1,30 @@
-# Project Assumptions
+# Project Assumptions & Registrar Policy Questions
 
-## Institutional & Academic Rules
+## Official Reference Checked (`ju.edu.et`)
+Public academic information from Jimma University (`https://ju.edu.et/`) was reviewed in **Phase P3**. Because specific faculty/JiT updates can differ by cohort, **every numeric rule is stored in database configuration** rather than hard-coded.
+
+| Area | Placeholder / `ju.edu.et` Reference Configured | Status |
+| --- | --- | --- |
+| Grading Scale | 4.0 scale (`A+`/`A`=4.0, `A-`=3.7, `B+`=3.3, `B`=3.0, `B-`=2.7, `C+`=2.3, `C`=2.0, `C-`=1.7, `D`=1.0, `F`=0.0) + special non-GPA grades (`I`, `W`, `NG` with `countsInGpa = false`) | **Needs Registrar confirmation** (check whether JiT uses `3.75/3.5/2.75/2.5/1.75` Ethiopian harmonized points for your cohort) |
+| Standing Thresholds | Default policy: Good Standing `>= 2.00`, Warning `>= 1.75`, Probation `>= 1.50`, Dismissal `< 1.50`, max 2 consecutive probation semesters. (`ju.edu.et` also notes freshman Sem 1 thresholds: `>1.74`, `1.50–1.74`, `1.25–1.49` ADR, `<1.25` AD.) | **Needs Registrar confirmation** (year-by-year rules) |
+| Auto-Holds | `PROBATION`: hold off by default; `DISMISSAL`: blocking academic hold on after staff review | **Needs Registrar confirmation** |
+| Credit Limits by Standing | Good Standing `12–19` (overload requires `CGPA >= 2.50`), Warning `12–16`, Probation `9–15`, Dismissal `0–0`, Summer max `8` | **Needs Registrar confirmation** |
+| Retake & Grade Replacement | `LATEST_ATTEMPT`, max `3` attempts, eligible letters `D,F,NG` (also supports `HIGHEST_GRADE` and `AVERAGE_ALL`) | **Needs Registrar confirmation** |
+| Programs & Curricula | Backfill creates one placeholder `BSc in <Department>` + `2025/2026-v1 (Placeholder)` per existing department | **Needs Registrar input** (upload real JiT curricula) |
+
+## Institutional & System Assumptions
 - **Timezone:** All registration, add/drop, announcement expiry, and report generation timestamps are evaluated and displayed in Ethiopian time (`Africa/Addis_Ababa`, UTC+3).
-- **Grading scale:** Default grading scale bands seeded in development are **demo values** and must be confirmed/updated by the registrar before production use.
-- **Repeated courses:** Latest published attempt replaces earlier attempts in cumulative GPA (see [gpa-policy.md](gpa-policy.md)).
-- **Pending registrations & seats:** Behavior for advisor approval on/off and pending seat holding is documented in [registration-policy.md](registration-policy.md).
 - **Single active semester:** Only one `Semester` can have `isActive = true` at a time (enforced via PostgreSQL partial unique index).
 - **No invented branding:** No university logo image or fabricated statistics are included in the UI.
-
-## Security & Authentication
-- **Role self-registration:** Users can register as `STUDENT`, `INSTRUCTOR`, or `REGISTRAR`. `ADMIN` self-registration is blocked. Staff accounts start as `PENDING` until activated by an `ADMIN`.
-- **Self-service profile changes:** Better Auth user update hooks block users from modifying `role`, `status`, or `institutionalId`.
-- **Rate limiting:** The built-in limiter in `src/lib/rate-limit.ts` is in-memory (`Map`) and assumes a **single** Node.js instance. Multi-instance production deployments should replace it with a shared store (e.g. Redis or PostgreSQL).
+- **Role self-registration:** `ADMIN` self-registration is blocked. Staff accounts start as `PENDING` until activated by an `ADMIN`.
+- **Self-service profile changes:** Better Auth user update hooks block users from modifying `role`, `status`, `institutionalId`, or `twoFactorEnabled`.
+- **Shared rate limiting:** PostgreSQL-backed (`RateLimitBucket`), safe across multiple server instances with in-memory fallback.
 - **Email delivery:** When `RESEND_API_KEY` and `EMAIL_FROM` are unset in development, verification and password-reset links print to the server terminal.
 
-## Operational & Environment
-- **Local environment limitations:** Live PostgreSQL credentials and PostgreSQL client tools (`pg_dump`, `pg_restore`, `psql`) were not available in this development workspace; backup/restore drills and 500-user load tests must be executed against a live staging environment prior to go-live.
+## Questions to Ask the JIT Registrar's Office
+1. Does JiT use `3.7 / 3.3 / 2.7 / 2.3 / 1.7` or `3.75 / 3.5 / 2.75 / 2.5 / 1.75` on the 4.0 scale for current cohorts?
+2. Which special grades (`I`, `W`, `NG`, `P`, `NP`, `DO`, etc.) exist, and which are excluded from GPA?
+3. What are the exact year-by-year SGPA/CGPA cutoffs for Good Standing, Warning, Probation, ADR, and AD?
+4. When a student repeats a course, does the **latest** attempt replace the old one, the **highest** grade count, or do **all attempts** average?
+5. What are the official min/max credit hours (or ECTS) per standing status and for summer terms?
+6. Should `PROBATION` create an automatic advisory or blocking hold, or only `DISMISSAL`?
