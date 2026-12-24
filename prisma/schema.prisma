@@ -147,6 +147,28 @@ enum CurriculumCourseCategory {
   ELECTIVE
 }
 
+enum StudentAcademicStatus {
+  ACTIVE
+  ON_LEAVE
+  WITHDRAWN
+  GRADUATED
+}
+
+enum ImportEntityType {
+  STUDENTS
+  INSTRUCTORS
+  COURSES
+  OFFERINGS
+  ENROLLMENTS
+  HISTORICAL_GRADES
+}
+
+enum ImportJobStatus {
+  PREVIEWED
+  COMPLETED
+  FAILED
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -310,11 +332,20 @@ model StudentProfile {
   program             Program?           @relation(fields: [programId], references: [id], onDelete: SetNull)
   curriculumVersionId String?
   curriculumVersion   CurriculumVersion? @relation(fields: [curriculumVersionId], references: [id], onDelete: SetNull)
-  admissionYear       Int
-  yearLevel           Int                @default(1)
-  programType         String             @default("REGULAR")
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  admissionYear            Int
+  yearLevel                Int                   @default(1)
+  programType              String                @default("REGULAR")
+  academicStatus           StudentAcademicStatus @default(ACTIVE)
+  phone                    String?
+  address                  String?
+  dateOfBirth              DateTime?
+  gender                   String?
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+  photoObjectKey           String?
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
 
   advisorAssignments AdvisorAssignment[]
   registrations      Registration[]
@@ -322,6 +353,7 @@ model StudentProfile {
   addDropRequests    AddDropRequest[]
   academicHolds      AcademicHold[]
   standingRecords    AcademicStandingRecord[]
+  documents          StudentDocument[]
 
   @@index([departmentId])
   @@index([programId])
@@ -993,4 +1025,57 @@ model CourseEquivalency {
 
   @@unique([courseId, equivalentCourseId])
   @@index([equivalentCourseId])
+}
+
+// ============================================================================
+// Records, Private Documents, Bulk Imports & Invitations (Phase P4)
+// ============================================================================
+
+model StudentDocument {
+  id           String         @id @default(cuid())
+  studentId    String
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  uploadedById String
+  documentType String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  objectKey    String         @unique
+  createdAt    DateTime       @default(now())
+
+  @@index([studentId])
+}
+
+model ImportJob {
+  id           String           @id @default(cuid())
+  entityType   ImportEntityType
+  fileName     String
+  status       ImportJobStatus  @default(PREVIEWED)
+  totalRows    Int              @default(0)
+  validRows    Int              @default(0)
+  errorRows    Int              @default(0)
+  importedRows Int              @default(0)
+  skippedRows  Int              @default(0)
+  uploadedById String
+  createdAt    DateTime         @default(now())
+  completedAt  DateTime?
+
+  @@index([uploadedById])
+  @@index([entityType, createdAt])
+}
+
+model AccountInvitation {
+  id              String    @id @default(cuid())
+  email           String
+  name            String
+  role            UserRole
+  institutionalId String?
+  tokenHash       String    @unique
+  expiresAt       DateTime
+  usedAt          DateTime?
+  createdById     String
+  createdAt       DateTime  @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
 }
