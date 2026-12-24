@@ -63,11 +63,18 @@ export default async function ReportsPage({
       title="Institutional Reports"
       description="Filter, paginate, and export institutional reports as PDF (Admin & Registrar only)."
       actions={
-        <Button asChild>
-          <a href={`/api/reports/export?${exportParams.toString()}`}>
-            Export PDF
-          </a>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <a href={`/api/reports/export-csv?${exportParams.toString()}`}>
+              Export CSV
+            </a>
+          </Button>
+          <Button asChild>
+            <a href={`/api/reports/export?${exportParams.toString()}`}>
+              Export PDF
+            </a>
+          </Button>
+        </div>
       }
     >
       <div className="space-y-6">

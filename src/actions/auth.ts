@@ -13,6 +13,7 @@ import {
   getLoginLockoutStatus,
   recordFailedLogin,
 } from "@/lib/rate-limit";
+import { isSelfSignupEnabled } from "@/lib/services/import-export-core";
 import { getRoleDashboardPath } from "@/lib/session";
 import {
   forgotPasswordSchema,
@@ -35,6 +36,14 @@ const SIGNUP_LIMIT = 5;
 const RESET_LIMIT = 5;
 
 export async function signUpAction(input: SignUpInput): Promise<AuthActionResult> {
+  if (!isSelfSignupEnabled()) {
+    return {
+      ok: false,
+      error:
+        "Self-registration is currently disabled. Please use the invitation link provided by the registrar.",
+    };
+  }
+
   const reqHeaders = await headers();
   const ip = getClientIpFromHeaders(reqHeaders);
   const limit = await checkSharedRateLimit({
