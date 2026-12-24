@@ -169,6 +169,18 @@ enum ImportJobStatus {
   FAILED
 }
 
+enum GradeAppealStatus {
+  SUBMITTED
+  INSTRUCTOR_RESPONDED
+  APPROVED
+  REJECTED
+}
+
+enum TranscriptStatus {
+  VALID
+  REVOKED
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -354,6 +366,8 @@ model StudentProfile {
   academicHolds      AcademicHold[]
   standingRecords    AcademicStandingRecord[]
   documents          StudentDocument[]
+  gradeAppeals       GradeAppeal[]
+  issuedTranscripts  IssuedTranscript[]
 
   @@index([departmentId])
   @@index([programId])
@@ -484,6 +498,7 @@ model CourseOffering {
   waitlistEntries       WaitlistEntry[]
   gradeSheet            GradeSheet?
   addDropRequests       AddDropRequest[]
+  assessmentComponents  AssessmentComponent[]
 
   @@unique([courseId, semesterId, section])
   @@index([semesterId])
@@ -539,7 +554,8 @@ model Registration {
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 
-  grade Grade?
+  grade            Grade?
+  assessmentScores AssessmentScore[]
 
   @@unique([studentId, offeringId])
   @@index([offeringId])
@@ -642,6 +658,7 @@ model Grade {
   updatedAt      DateTime     @updatedAt
 
   gradeChanges GradeChange[]
+  gradeAppeals GradeAppeal[]
 
   @@index([gradeSheetId])
   @@index([isPublished])
@@ -1078,4 +1095,78 @@ model AccountInvitation {
 
   @@index([email])
   @@index([expiresAt])
+}
+
+// ============================================================================
+// Advanced Grades, Appeals & Verifiable Transcripts (Phase P5)
+// ============================================================================
+
+model AssessmentComponent {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  title      String
+  type       String         @default("QUIZ")
+  weight     Float
+  maxScore   Float          @default(100)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  scores AssessmentScore[]
+
+  @@index([offeringId])
+}
+
+model AssessmentScore {
+  id             String              @id @default(cuid())
+  componentId    String
+  component      AssessmentComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration        @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  score          Float
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([componentId, registrationId])
+  @@index([registrationId])
+}
+
+model GradeAppeal {
+  id                      String            @id @default(cuid())
+  gradeId                 String
+  grade                   Grade             @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  studentId               String
+  student                 StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  reason                  String
+  deadlineAt              DateTime
+  status                  GradeAppealStatus @default(SUBMITTED)
+  instructorResponse      String?
+  instructorRespondedById String?
+  instructorRespondedAt   DateTime?
+  headDecisionComment     String?
+  headDecidedById         String?
+  headDecidedAt           DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  @@index([gradeId])
+  @@index([studentId, status])
+}
+
+model IssuedTranscript {
+  id              String           @id @default(cuid())
+  serialNumber    String           @unique
+  studentId       String
+  student         StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  issuedById      String
+  issuedAt        DateTime         @default(now())
+  cgpaAtIssue     Float
+  standingAtIssue String
+  contentHash     String
+  status          TranscriptStatus @default(VALID)
+  revokedById     String?
+  revokedAt       DateTime?
+  revokeReason    String?
+
+  @@index([studentId])
+  @@index([status])
 }
