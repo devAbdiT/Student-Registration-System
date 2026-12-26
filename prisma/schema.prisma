@@ -189,6 +189,29 @@ enum RoomType {
   AUDITORIUM
 }
 
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum NotificationEventType {
+  REGISTRATION_CONFIRMED
+  WAITLIST_PROMOTED
+  REQUEST_DECISION
+  GRADE_PUBLISHED
+  HIGH_PRIORITY_ANNOUNCEMENT
+  DEADLINE_REMINDER
+  FEEDBACK_RESPONSE
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -790,11 +813,15 @@ model Announcement {
   author      User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
   title       String
   body        String
-  targetRole  UserRole?
-  priority    AnnouncementPriority @default(NORMAL)
-  status      AnnouncementStatus   @default(DRAFT)
-  publishedAt DateTime?
-  expiresAt   DateTime?
+  targetRole         UserRole?
+  targetDepartmentId String?
+  targetYearLevel    Int?
+  priority           AnnouncementPriority @default(NORMAL)
+  status             AnnouncementStatus   @default(DRAFT)
+  scheduledPublishAt DateTime?
+  attachmentObjectKey String?
+  publishedAt        DateTime?
+  expiresAt          DateTime?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -1250,4 +1277,56 @@ model ExamInvigilator {
 
   @@unique([examSessionId, instructorId])
   @@index([instructorId])
+}
+
+// ============================================================================
+// Notifications, Preferences & DB Job Queue (Phase P7)
+// ============================================================================
+
+model BackgroundJob {
+  id             String    @id @default(cuid())
+  type           String
+  payload        Json
+  idempotencyKey String    @unique
+  status         JobStatus @default(PENDING)
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3)
+  nextRunAt      DateTime  @default(now())
+  lastError      String?
+  lockedAt       DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  deliveryLogs NotificationDeliveryLog[]
+
+  @@index([status, nextRunAt])
+  @@index([type, status])
+}
+
+model NotificationPreference {
+  id        String                @id @default(cuid())
+  userId    String
+  eventType NotificationEventType
+  channel   NotificationChannel
+  enabled   Boolean               @default(true)
+  updatedAt DateTime              @updatedAt
+
+  @@unique([userId, eventType, channel])
+  @@index([userId])
+}
+
+model NotificationDeliveryLog {
+  id           String                @id @default(cuid())
+  jobId        String?
+  job          BackgroundJob?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  userId       String
+  channel      NotificationChannel
+  eventType    NotificationEventType
+  status       String
+  errorMessage String?
+  sentAt       DateTime              @default(now())
+
+  @@index([userId, sentAt])
+  @@index([jobId])
 }
