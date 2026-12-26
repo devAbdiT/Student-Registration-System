@@ -212,6 +212,18 @@ enum NotificationEventType {
   FEEDBACK_RESPONSE
 }
 
+enum DataRequestType {
+  EXPORT
+  DELETION
+}
+
+enum DataRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -485,6 +497,7 @@ model Course {
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   isActive     Boolean    @default(true)
+  deletedAt    DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -822,6 +835,7 @@ model Announcement {
   attachmentObjectKey String?
   publishedAt        DateTime?
   expiresAt          DateTime?
+  deletedAt          DateTime?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -1329,4 +1343,87 @@ model NotificationDeliveryLog {
 
   @@index([userId, sentAt])
   @@index([jobId])
+}
+
+// ============================================================================
+// Administration Tools, Rollover, Retention & Privacy (Phase P8)
+// ============================================================================
+
+model RolePermission {
+  id         String   @id @default(cuid())
+  role       UserRole
+  permission String
+  enabled    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([role, permission])
+  @@index([role])
+}
+
+model ActingDelegation {
+  id           String   @id @default(cuid())
+  delegatorId  String
+  delegateId   String
+  roleLabel    String
+  departmentId String?
+  startsAt     DateTime
+  endsAt       DateTime
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@index([delegateId, isActive])
+  @@index([endsAt])
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model SemesterRolloverRun {
+  id                     String   @id @default(cuid())
+  fromSemesterId         String
+  toSemesterId           String
+  isDryRun               Boolean  @default(true)
+  unpublishedSheetsCount Int      @default(0)
+  promotedStudentsCount  Int      @default(0)
+  carriedHoldsCount      Int      @default(0)
+  executedById           String
+  summary                Json?
+  executedAt             DateTime @default(now())
+
+  @@index([fromSemesterId, toSemesterId])
+}
+
+model PersonalDataRequest {
+  id           String            @id @default(cuid())
+  userId       String
+  type         DataRequestType
+  status       DataRequestStatus @default(PENDING)
+  reason       String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  completedAt  DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+model ScheduledReport {
+  id          String    @id @default(cuid())
+  name        String
+  reportType  String
+  cronExpr    String
+  recipients  String
+  isActive    Boolean   @default(true)
+  lastRunAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
