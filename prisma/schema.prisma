@@ -181,6 +181,14 @@ enum TranscriptStatus {
   REVOKED
 }
 
+enum RoomType {
+  LECTURE_HALL
+  LAB
+  SEMINAR
+  EXAM_HALL
+  AUDITORIUM
+}
+
 // ============================================================================
 // Accounts & Better Auth
 // ============================================================================
@@ -390,6 +398,7 @@ model InstructorProfile {
   departmentHeadAssignments DepartmentHeadAssignment[]
   instructorAssignments     InstructorAssignment[]
   submittedGradeSheets      GradeSheet[]               @relation("GradeSheetSubmitter")
+  examInvigilations         ExamInvigilator[]
 
   @@index([departmentId])
 }
@@ -499,6 +508,7 @@ model CourseOffering {
   gradeSheet            GradeSheet?
   addDropRequests       AddDropRequest[]
   assessmentComponents  AssessmentComponent[]
+  examSessions          ExamSession[]
 
   @@unique([courseId, semesterId, section])
   @@index([semesterId])
@@ -514,11 +524,14 @@ model ScheduleSlot {
   startTime  String
   endTime    String
   room       String
+  roomId     String?
+  roomRef    Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
   slotType   String         @default("LECTURE")
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
   @@index([offeringId])
+  @@index([roomId])
   @@index([dayOfWeek])
 }
 
@@ -1169,4 +1182,72 @@ model IssuedTranscript {
 
   @@index([studentId])
   @@index([status])
+}
+
+// ============================================================================
+// Buildings, Rooms & Exams (Phase P6)
+// ============================================================================
+
+model Building {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  campus    String   @default("JIT Main Campus")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  rooms Room[]
+}
+
+model Room {
+  id         String   @id @default(cuid())
+  buildingId String
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  code       String
+  name       String
+  capacity   Int
+  roomType   RoomType @default(LECTURE_HALL)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  scheduleSlots ScheduleSlot[]
+  examSessions  ExamSession[]
+
+  @@unique([buildingId, code])
+  @@index([roomType, isActive])
+}
+
+model ExamSession {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  roomId     String?
+  room       Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  examType   String         @default("FINAL")
+  examDate   DateTime
+  startTime  String
+  endTime    String
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  invigilators ExamInvigilator[]
+
+  @@index([offeringId])
+  @@index([roomId, examDate])
+  @@index([examDate])
+}
+
+model ExamInvigilator {
+  id            String            @id @default(cuid())
+  examSessionId String
+  examSession   ExamSession       @relation(fields: [examSessionId], references: [id], onDelete: Cascade)
+  instructorId  String
+  instructor    InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+  createdAt     DateTime          @default(now())
+
+  @@unique([examSessionId, instructorId])
+  @@index([instructorId])
 }
