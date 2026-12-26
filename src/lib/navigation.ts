@@ -26,6 +26,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "offerings",
     },
     {
+      label: "Timetable & Exams",
+      href: "/dashboard/student/timetable",
+      icon: "calendar",
+    },
+    {
       label: "Add / Drop",
       href: "/dashboard/student/add-drop",
       icon: "addDrop",
@@ -113,6 +118,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "calendar",
     },
     {
+      label: "Rooms & Exams",
+      href: "/dashboard/admin/rooms-exams",
+      icon: "offerings",
+    },
+    {
       label: "Announcements",
       href: "/dashboard/registrar/announcements",
       icon: "bell",
@@ -192,6 +202,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       label: "Calendar & Policy",
       href: "/dashboard/admin/calendar",
       icon: "calendar",
+    },
+    {
+      label: "Rooms & Exams",
+      href: "/dashboard/admin/rooms-exams",
+      icon: "offerings",
     },
     {
       label: "Announcements",
