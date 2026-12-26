@@ -174,6 +174,11 @@ export const ROLE_NAV_ITEMS: Record<UserRole, DashboardNavItem[]> = {
       icon: "history",
     },
     {
+      label: "System Settings",
+      href: "/dashboard/admin/settings",
+      icon: "calendar",
+    },
+    {
       label: "Registrations",
       href: "/dashboard/registrar/registrations",
       icon: "history",
