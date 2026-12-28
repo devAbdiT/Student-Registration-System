@@ -1,0 +1,70 @@
+name: Deploy (Vercel + Neon)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target deployment environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/jit_srs_ci?schema=public
+      BETTER_AUTH_SECRET: ci-dummy-secret-not-for-production-32chars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run test:coverage
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  migrate-and-deploy:
+    name: migrate-and-deploy
+    needs: verify
+    runs-on: ubuntu-latest
+    # Configure required reviewers on the "production" GitHub Environment for manual approval.
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Apply Prisma migrations (direct Neon URL)
+        env:
+          DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Set DIRECT_DATABASE_URL in the ${{ inputs.environment }} environment secrets."
+            exit 1
+          fi
+          npx prisma migrate deploy
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN not set; skipping CLI deploy (push-based Vercel integration can deploy automatically)."
+            exit 0
+          fi
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            npx vercel --prod --yes --token="$VERCEL_TOKEN"
+          else
+            npx vercel --yes --token="$VERCEL_TOKEN"
+          fi
