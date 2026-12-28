@@ -7,8 +7,14 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient(): PrismaClient {
+  const rawMax = Number(process.env.PG_POOL_MAX ?? 10);
+  const max = Number.isFinite(rawMax) && rawMax >= 1 ? Math.floor(rawMax) : 10;
+
   const adapter = new PrismaPg({
     connectionString: getDatabaseUrl(),
+    max,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
   });
 
   return new PrismaClient({
