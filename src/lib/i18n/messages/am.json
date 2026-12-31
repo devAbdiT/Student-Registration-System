@@ -1,0 +1,22 @@
+{
+  "app.name": "የጂአይቲ የተማሪዎች ምዝገባ ስርዓት",
+  "nav.dashboard": "ዳሽቦርድ",
+  "nav.courses": "የሚገኙ ኮርሶች",
+  "nav.timetable": "የጊዜ ሰሌዳ እና ፈተናዎች",
+  "nav.addDrop": "መጨመር / መሰረዝ",
+  "nav.history": "የምዝገባ ታሪክ",
+  "nav.grades": "ውጤቶቼ",
+  "nav.degreeAudit": "የዲግሪ ኦዲት",
+  "nav.notifications": "ማሳወቂያዎች",
+  "nav.security": "ደህንነት",
+  "nav.profile": "መገለጫዬ",
+  "nav.signOut": "ውጣ",
+  "auth.login": "ግባ",
+  "auth.register": "ተመዝገብ",
+  "common.save": "አስቀምጥ",
+  "common.cancel": "ሰርዝ",
+  "common.search": "ፈልግ",
+  "common.language": "ቋንቋ",
+  "common.loading": "በመጫን ላይ...",
+  "help.registration": "ለንቁው ሴሚስተር ኮርሶችን ይምረጡ፣ ብቁነትዎን ያረጋግጡ እና ያጽድቁ። (እባክዎ ትርጉሙን ይገምግሙ)"
+}

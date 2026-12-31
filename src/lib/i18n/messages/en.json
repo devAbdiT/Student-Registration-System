@@ -1,0 +1,22 @@
+{
+  "app.name": "JIT Student Registration System",
+  "nav.dashboard": "Dashboard",
+  "nav.courses": "Available Courses",
+  "nav.timetable": "Timetable & Exams",
+  "nav.addDrop": "Add / Drop",
+  "nav.history": "Registration History",
+  "nav.grades": "My Grades",
+  "nav.degreeAudit": "Degree Audit",
+  "nav.notifications": "Notifications",
+  "nav.security": "Security",
+  "nav.profile": "My Profile",
+  "nav.signOut": "Sign out",
+  "auth.login": "Sign in",
+  "auth.register": "Register",
+  "common.save": "Save",
+  "common.cancel": "Cancel",
+  "common.search": "Search",
+  "common.language": "Language",
+  "common.loading": "Loading...",
+  "help.registration": "Select courses for the active semester, review eligibility checks, and confirm. Double-clicking will not create duplicates."
+}
