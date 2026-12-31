@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,6 +15,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0f2a4a",
+};
+
 export const metadata: Metadata = {
   title: {
     default: "JIT Student Registration System",
@@ -22,6 +26,7 @@ export const metadata: Metadata = {
   },
   description:
     "Online course registration, add/drop approval, scheduling, and grade management portal for students, instructors, registrars, and administrators.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
