@@ -1,0 +1,22 @@
+{
+  "app.name": "Sirna Galmee Barattootaa JIT",
+  "nav.dashboard": "Daashboordii",
+  "nav.courses": "Koorsota Jiran",
+  "nav.timetable": "Sagantaa fi Qormaata",
+  "nav.addDrop": "Dabaluu / Haquu",
+  "nav.history": "Seenaa Galmee",
+  "nav.grades": "Qabxii Koo",
+  "nav.degreeAudit": "Odiitii Digrii",
+  "nav.notifications": "Beeksisoota",
+  "nav.security": "Nageenya",
+  "nav.profile": "Profaayilii Koo",
+  "nav.signOut": "Ba'i",
+  "auth.login": "Seeni",
+  "auth.register": "Galmaa'i",
+  "common.save": "Olkaa'i",
+  "common.cancel": "Haqi",
+  "common.search": "Barbaadi",
+  "common.language": "Afaan",
+  "common.loading": "Fe'amaa jira...",
+  "help.registration": "Koorsota seemisteera kanaa filadhu, ulaagaalee mirkaneeffadhuuti galmaa'i. (Maaloo hiika kana gamaaggami)"
+}
