@@ -1,0 +1,10 @@
+{
+  "name": "JIT Student Registration System",
+  "short_name": "JIT SRS",
+  "description": "Course registration, add/drop approvals, timetables, and grade portal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f2a4a",
+  "orientation": "portrait-primary"
+}
